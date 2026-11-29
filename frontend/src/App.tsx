@@ -4353,7 +4353,12 @@ function App() {
                                 >
                                   {document.filename}
                                 </button>
-                                <span>{formatBytes(document.file_size)} · {new Date(document.uploaded_at).toLocaleDateString()}</span>
+                                <div className="document-upload-status">
+                                  <time className="document-upload-meta" dateTime={document.uploaded_at}>
+                                    {formatBytes(document.file_size)} · Uploaded {new Date(document.uploaded_at).toLocaleDateString()}
+                                  </time>
+                                  <StatusPill status={document.processing_status} />
+                                </div>
                                 <DocumentStatusMessage
                                   filename={document.filename}
                                   status={document.processing_status}
@@ -4368,7 +4373,6 @@ function App() {
                                     updateDocumentMetadata(document.document_id, tags, metadata)}
                                 />
                               </div>
-                              <StatusPill status={document.processing_status} />
                               <button className="icon-button" title="Download original" onClick={() => void downloadDocument(document)}>
                                 <Download size={16} />
                               </button>

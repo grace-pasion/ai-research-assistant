@@ -244,7 +244,7 @@ The verifier is another model call and can still make mistakes; evidence checkin
 ### Documents
 
 - Upload PDF, DOCX, TXT, or Markdown files to a project by choosing files or dragging them onto the Documents upload area.
-- View each file's size, upload date, processing state, and any processing error.
+- View each file's size, upload date, and processing state together in the document list, along with any processing error.
 - Use the project toolbar's **Work status** panel to follow upload queue entries, non-ready document-processing records, and the latest LaTeX compilation outcome. It prioritizes active work and items needing attention, deduplicates uploaded documents against the document list, and shows recent successful uploads and compilations.
 - Download the original file, retry processing when it is not already processing or ready, and delete it.
 - Search extracted document text and inspect matching excerpts.
