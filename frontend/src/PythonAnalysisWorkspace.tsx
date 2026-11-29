@@ -1,5 +1,7 @@
 import {
+  AlertCircle,
   ArrowLeft,
+  Check,
   Download,
   FileCode2,
   FileImage,
@@ -21,6 +23,10 @@ import CodeMirror from "@uiw/react-codemirror";
 import { downloadFile, fetchFileBlob } from "./api";
 import { confirmDestructiveAction } from "./destructiveConfirmation";
 import { confirmUnsavedEditorLeave } from "./unsavedChanges";
+import {
+  getWorkspaceSaveStatusLabel,
+  type WorkspaceSaveStatus,
+} from "./latexWorkspaceStatus";
 import { WorkspaceVersionComparison } from "./WorkspaceVersionComparison";
 import {
   MAX_INPUT_FILE_COUNT,
@@ -625,6 +631,10 @@ export function PythonAnalysisWorkspace({
   }
 
   const selectedSource = workspace.files?.find((file) => file.filename === selectedFilename);
+  const displayedSaveStatus: WorkspaceSaveStatus = saving ? "saving" : status;
+  const displayedSaveStatusClass = displayedSaveStatus === "saved" && !workspace.updated_at
+    ? "unsaved"
+    : displayedSaveStatus;
 
   return (
     <section className="python-workspace" aria-label="Python figures and tables workspace">
@@ -637,9 +647,16 @@ export function PythonAnalysisWorkspace({
           <p>Run Python in your browser and include generated outputs in the LaTeX draft.</p>
         </div>
         <div className="python-workspace-header-actions">
-          <span className={`python-save-status ${status}`} role="status">
-            {status === "unsaved" ? "Unsaved files" : status === "error" ? "Save failed" : "Files saved"}
-          </span>
+          {loaded && (
+            <span className={`latex-save-status python-save-status ${displayedSaveStatusClass}`} role="status">
+              {displayedSaveStatus === "saving"
+                ? <LoaderCircle size={13} className="spin" />
+                : displayedSaveStatusClass === "unsaved" || displayedSaveStatus === "error"
+                  ? <AlertCircle size={13} />
+                  : <Check size={13} />}
+              {getWorkspaceSaveStatusLabel(displayedSaveStatus, workspace.updated_at)}
+            </span>
+          )}
           <button
             type="button"
             className="button secondary small-button"

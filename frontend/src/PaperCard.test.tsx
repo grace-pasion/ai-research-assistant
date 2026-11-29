@@ -177,6 +177,29 @@ describe("PaperCard compact view", () => {
     expect(unsavedMarkup).not.toContain('aria-label="Pin A paper about compact literature lists"');
   });
 
+  it("offers common exclusion reasons without removing the adjudication note", () => {
+    const markup = renderToStaticMarkup(
+      <PaperCard
+        paper={{
+          ...paper,
+          screening_status: "exclude",
+          screening_note: "Population criteria not met",
+          screening_exclusion_reason: "wrong_population",
+        }}
+        saved
+        canEditProject
+        canCommentOnProject
+      />,
+    );
+
+    expect(markup).toContain("Wrong population");
+    expect(markup).toContain("Wrong intervention or exposure");
+    expect(markup).toContain("Wrong outcome");
+    expect(markup).toContain('aria-label="Adjudication note for A paper about compact literature lists"');
+    expect(markup).toContain('placeholder="Optional note"');
+    expect(markup).toContain('value="Population criteria not met"');
+  });
+
   it("does not clamp a short abstract without an expansion control", () => {
     const shortAbstract = "short abstract ".repeat(20);
     const markup = renderToStaticMarkup(

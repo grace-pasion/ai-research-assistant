@@ -5567,151 +5567,163 @@ function App() {
                       )}
                     </div>
                   )}
-                  <section className="systematic-review-card" aria-labelledby="systematic-review-title">
-                    <div className="systematic-review-heading">
-                      <div>
-                        <h3 id="systematic-review-title">Systematic review workspace</h3>
-                        <p>Share the review question and protocol with this project’s collaborators.</p>
-                      </div>
-                      <button
-                        className="button secondary small-button"
-                        onClick={() => void exportSystematicReview()}
-                        disabled={!systematicReview || reviewDirty || referenceBusy}
-                        title={reviewDirty ? "Save your review details before exporting." : undefined}
-                      >
-                        <Download size={14} /> Export review report
-                      </button>
-                    </div>
-                    {reviewLoading && !systematicReview && (
-                      <p className="muted compact">Loading the shared review workspace…</p>
-                    )}
-                    {reviewLoadError && (
-                      <div className="systematic-review-error" role="alert">
-                        <span>{reviewLoadError}</span>
+                  <details className="systematic-review-disclosure">
+                    <summary>
+                      <span>
+                        <strong>Optional systematic review setup</strong>
+                        <small>Define a review question and protocol for coordinated screening.</small>
+                      </span>
+                    </summary>
+                    <section className="systematic-review-card" aria-labelledby="systematic-review-title">
+                      <div className="systematic-review-heading">
+                        <div>
+                          <h3 id="systematic-review-title">Systematic review workspace</h3>
+                          <p>Share the review question and protocol with this project’s collaborators.</p>
+                        </div>
                         <button
-                          className="text-button"
-                          onClick={() => setReviewReloadKey((current) => current + 1)}
+                          className="button secondary small-button"
+                          onClick={() => void exportSystematicReview()}
+                          disabled={!systematicReview || reviewDirty || referenceBusy}
+                          title={reviewDirty ? "Save your review details before exporting." : undefined}
                         >
-                          Retry
+                          <Download size={14} /> Export review report
                         </button>
                       </div>
-                    )}
-                    {systematicReview && (
-                      <div className="systematic-review-form">
-                        <label>
-                          Review question
-                          <input
-                            value={reviewQuestion}
-                            onChange={(event) => setReviewQuestion(event.target.value)}
-                            maxLength={2_000}
-                            placeholder="What question will this review answer?"
-                            readOnly={!canEditProject || reviewSaveBusy}
-                          />
-                        </label>
-                        <label>
-                          Protocol
-                          <textarea
-                            value={reviewProtocol}
-                            onChange={(event) => setReviewProtocol(event.target.value)}
-                            maxLength={20_000}
-                            rows={5}
-                            placeholder="Record eligibility criteria, screening rules, and other review decisions."
-                            readOnly={!canEditProject || reviewSaveBusy}
-                          />
-                        </label>
-                        <WordCount text={reviewProtocol} />
-                        <div className="systematic-review-footer">
-                          <span>
-                            {reviewDirty
-                              ? "Unsaved changes"
-                              : systematicReview.updated_at
-                                ? `Saved ${new Date(systematicReview.updated_at).toLocaleString()}`
-                                : "No review details saved yet"}
-                          </span>
+                      {reviewLoading && !systematicReview && (
+                        <p className="muted compact">Loading the shared review workspace…</p>
+                      )}
+                      {reviewLoadError && (
+                        <div className="systematic-review-error" role="alert">
+                          <span>{reviewLoadError}</span>
                           <button
-                            className="button primary small-button"
-                            onClick={() => void saveSystematicReview()}
-                            disabled={!canEditProject || reviewLoading || reviewSaveBusy || !reviewDirty}
+                            className="text-button"
+                            onClick={() => setReviewReloadKey((current) => current + 1)}
                           >
-                            {reviewSaveBusy ? "Saving…" : "Save review details"}
+                            Retry
                           </button>
                         </div>
-                        {reviewConflict && (
-                          <div className="systematic-review-error" role="alert">
-                            <span>This protocol changed in another session. Reload the latest version before saving.</span>
+                      )}
+                      {systematicReview && (
+                        <div className="systematic-review-form">
+                          <label>
+                            Review question
+                            <input
+                              value={reviewQuestion}
+                              onChange={(event) => setReviewQuestion(event.target.value)}
+                              maxLength={2_000}
+                              placeholder="What question will this review answer?"
+                              readOnly={!canEditProject || reviewSaveBusy}
+                            />
+                          </label>
+                          <label>
+                            Protocol
+                            <textarea
+                              value={reviewProtocol}
+                              onChange={(event) => setReviewProtocol(event.target.value)}
+                              maxLength={20_000}
+                              rows={5}
+                              placeholder="Record eligibility criteria, screening rules, and other review decisions."
+                              readOnly={!canEditProject || reviewSaveBusy}
+                            />
+                          </label>
+                          <WordCount text={reviewProtocol} />
+                          <div className="systematic-review-footer">
+                            <span>
+                              {reviewDirty
+                                ? "Unsaved changes"
+                                : systematicReview.updated_at
+                                  ? `Saved ${new Date(systematicReview.updated_at).toLocaleString()}`
+                                  : "No review details saved yet"}
+                            </span>
                             <button
-                              className="text-button"
-                              onClick={() => {
-                                setError("");
-                                setReviewReloadKey((current) => current + 1);
-                              }}
+                              className="button primary small-button"
+                              onClick={() => void saveSystematicReview()}
+                              disabled={!canEditProject || reviewLoading || reviewSaveBusy || !reviewDirty}
                             >
-                              Reload latest
+                              {reviewSaveBusy ? "Saving…" : "Save review details"}
                             </button>
                           </div>
-                        )}
-                        {reviewDirty && (
-                          <p className="muted compact">Save your changes before exporting the review report.</p>
-                        )}
-                      </div>
-                    )}
-                  </section>
-                  <div className="result-group saved-group">
-                    <div className="result-label"><span>Saved to this project</span><small>{papers.length} papers</small></div>
-                    <StudyExtractionTable
-                      key={project.project_id}
-                      papers={papers}
-                      canEdit={canEditProject}
-                      onSave={savePaperStudyExtraction}
-                    />
-                    <section className="screening-progress" aria-label="Literature screening progress">
-                      <div className="screening-progress-heading">
-                        <strong>Screening progress</strong>
-                        <span>
-                          {reviewedPaperCount} of {papers.length} adjudicated · {reviewerAssessmentCount} reviewer assessments
-                        </span>
-                      </div>
-                      <progress
-                        max={Math.max(papers.length, 1)}
-                        value={reviewedPaperCount}
-                        aria-label={`${reviewedPaperCount} of ${papers.length} papers screened`}
-                      />
-                      <div className="screening-counts">
-                        <span>{screeningCounts.unread} unread</span>
-                        <span>{screeningCounts.undecided} undecided</span>
-                        <span>{screeningCounts.include} included</span>
-                        <span>{screeningCounts.exclude} excluded</span>
-                        <span>{screeningDisagreementCount} disagreements</span>
-                      </div>
-                    </section>
-                    <section className="screening-assignee-progress" aria-label="Screening progress by reviewer">
-                      <div className="screening-progress-heading">
-                        <strong>Reviewer assignments</strong>
-                        <span>{unassignedScreeningPaperCount} papers unassigned</span>
-                      </div>
-                      {screeningAssignmentProgress.length ? (
-                        <div className="screening-assignee-list">
-                          {screeningAssignmentProgress.map((reviewer) => (
-                            <div className="screening-assignee-row" key={reviewer.userId}>
-                              <div className="screening-assignee-heading">
-                                <strong>{reviewer.userName}</strong>
-                                {!reviewer.eligible && <span>Access changed</span>}
-                                <small>
-                                  {reviewer.completedCount} of {reviewer.assignedCount} assigned papers screened
-                                </small>
-                              </div>
-                              <progress
-                                max={Math.max(reviewer.assignedCount, 1)}
-                                value={reviewer.completedCount}
-                                aria-label={`${reviewer.userName}: ${reviewer.completedCount} of ${reviewer.assignedCount} assigned papers screened`}
-                              />
+                          {reviewConflict && (
+                            <div className="systematic-review-error" role="alert">
+                              <span>This protocol changed in another session. Reload the latest version before saving.</span>
+                              <button
+                                className="text-button"
+                                onClick={() => {
+                                  setError("");
+                                  setReviewReloadKey((current) => current + 1);
+                                }}
+                              >
+                                Reload latest
+                              </button>
                             </div>
-                          ))}
+                          )}
+                          {reviewDirty && (
+                            <p className="muted compact">Save your changes before exporting the review report.</p>
+                          )}
                         </div>
-                      ) : (
-                        <p className="muted compact">No reviewers with commenting or editing access.</p>
                       )}
                     </section>
+                  </details>
+                  <div className="result-group saved-group">
+                    <div className="result-label"><span>Saved to this project</span><small>{papers.length} papers</small></div>
+                    {papers.length > 0 && (
+                      <>
+                        <StudyExtractionTable
+                          key={project.project_id}
+                          papers={papers}
+                          canEdit={canEditProject}
+                          onSave={savePaperStudyExtraction}
+                        />
+                        <section className="screening-progress" aria-label="Literature screening progress">
+                          <div className="screening-progress-heading">
+                            <strong>Screening progress</strong>
+                            <span>
+                              {reviewedPaperCount} of {papers.length} adjudicated · {reviewerAssessmentCount} reviewer assessments
+                            </span>
+                          </div>
+                          <progress
+                            max={Math.max(papers.length, 1)}
+                            value={reviewedPaperCount}
+                            aria-label={`${reviewedPaperCount} of ${papers.length} papers screened`}
+                          />
+                          <div className="screening-counts">
+                            <span>{screeningCounts.unread} unread</span>
+                            <span>{screeningCounts.undecided} undecided</span>
+                            <span>{screeningCounts.include} included</span>
+                            <span>{screeningCounts.exclude} excluded</span>
+                            <span>{screeningDisagreementCount} disagreements</span>
+                          </div>
+                        </section>
+                        <section className="screening-assignee-progress" aria-label="Screening progress by reviewer">
+                          <div className="screening-progress-heading">
+                            <strong>Reviewer assignments</strong>
+                            <span>{unassignedScreeningPaperCount} papers unassigned</span>
+                          </div>
+                          {screeningAssignmentProgress.length ? (
+                            <div className="screening-assignee-list">
+                              {screeningAssignmentProgress.map((reviewer) => (
+                                <div className="screening-assignee-row" key={reviewer.userId}>
+                                  <div className="screening-assignee-heading">
+                                    <strong>{reviewer.userName}</strong>
+                                    {!reviewer.eligible && <span>Access changed</span>}
+                                    <small>
+                                      {reviewer.completedCount} of {reviewer.assignedCount} assigned papers screened
+                                    </small>
+                                  </div>
+                                  <progress
+                                    max={Math.max(reviewer.assignedCount, 1)}
+                                    value={reviewer.completedCount}
+                                    aria-label={`${reviewer.userName}: ${reviewer.completedCount} of ${reviewer.assignedCount} assigned papers screened`}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="muted compact">No reviewers with commenting or editing access.</p>
+                          )}
+                        </section>
+                      </>
+                    )}
                     {papers.length > 0 && (
                       <div className="screening-workbench">
                         <div className="screening-controls screening-workbench-controls">

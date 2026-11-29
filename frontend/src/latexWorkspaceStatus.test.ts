@@ -11,6 +11,11 @@ describe("LaTeX workspace save timestamp", () => {
     expect(getWorkspaceSaveStatusLabel("error", "2025-03-08T15:04:00.000Z")).toBe("Save failed");
   });
 
+  it("uses a concise label for unsaved and in-progress edits", () => {
+    expect(getWorkspaceSaveStatusLabel("unsaved", "2025-03-08T15:04:00.000Z")).toBe("Unsaved");
+    expect(getWorkspaceSaveStatusLabel("saving", "2025-03-08T15:04:00.000Z")).toBe("Saving…");
+  });
+
   it("does not show a timestamp before the first successful save", () => {
     expect(formatLastSavedAt(null)).toBeNull();
   });

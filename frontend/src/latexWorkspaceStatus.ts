@@ -5,7 +5,7 @@ export function getWorkspaceSaveStatusLabel(
   updatedAt: string | null,
 ): string {
   if (status === "saving") return "Saving…";
-  if (status === "unsaved") return "Unsaved changes";
+  if (status === "unsaved") return "Unsaved";
   if (status === "error") return "Save failed";
   return updatedAt ? "Saved" : "Not saved yet";
 }

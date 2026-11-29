@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { findLatexSourceLocation, sourceLineAt, sourceOffsetForLine } from "./latexDiagnostics";
+import {
+  findLatexSourceLocation,
+  sourceLineAt,
+  sourceOffsetForLine,
+} from "./latexDiagnostics";
 
 describe("LaTeX compiler diagnostics", () => {
   it("finds editor locations in compiler output and citation checks", () => {
