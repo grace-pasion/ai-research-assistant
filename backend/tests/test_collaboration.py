@@ -299,6 +299,17 @@ def test_project_collaborators_can_reprocess_and_delete_shared_documents(collabo
     assert db.get(Document, document_id) is None
 
 
+def test_bulk_document_reprocess_requires_project_access(collaboration_db):
+    db, _owner, _invitee, outsider, project = collaboration_db
+
+    with pytest.raises(HTTPException) as unauthorized:
+        documents.reprocess_failed_project_documents(
+            project.project_id, BackgroundTasks(), db, outsider
+        )
+
+    assert unauthorized.value.status_code == 404
+
+
 def test_direct_messages_are_private_and_read_state_updates(collaboration_db):
     db, sender, recipient, outsider, _ = collaboration_db
     message = send_direct_message(

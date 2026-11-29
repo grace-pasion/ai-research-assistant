@@ -92,6 +92,10 @@ export type BulkDocumentUploadResponse = {
   results: BulkDocumentUploadResult[];
 };
 
+export type BulkDocumentReprocessResponse = {
+  queued_count: number;
+};
+
 export type AIUsageResponse = {
   assistant_prompts_used: number;
   assistant_prompts_limit: number;

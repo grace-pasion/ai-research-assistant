@@ -13,6 +13,7 @@ from app.config import get_settings
 from app.database import get_db
 from app.models import Document, ResearchProject, User
 from app.schemas import (
+    BulkDocumentReprocessResponse,
     BulkDocumentUploadResponse,
     DocumentReaderResponse,
     DocumentResponse,
@@ -321,6 +322,41 @@ async def upload_documents(
             background_tasks.add_task(process_saved_document, document.document_id)
 
     return {"results": results}
+
+
+@router.post(
+    "/api/projects/{project_id}/documents/reprocess-failed",
+    response_model=BulkDocumentReprocessResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def reprocess_failed_project_documents(
+    project_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    require_project_access(db, project_id, user.user_id, "edit")
+    claimed_documents = db.execute(
+        update(Document)
+        .where(
+            Document.project_id == project_id,
+            Document.processing_status == "failed",
+        )
+        .values(processing_status="processing", processing_error=None)
+        .returning(Document.document_id, Document.file_type)
+    ).all()
+    for _document_id, file_type in claimed_documents:
+        record_activity(
+            db,
+            user.user_id,
+            "document.reprocessed",
+            {"file_type": file_type},
+            project_id=project_id,
+        )
+    db.commit()
+    for document_id, _file_type in claimed_documents:
+        background_tasks.add_task(process_saved_document, document_id)
+    return {"queued_count": len(claimed_documents)}
 
 
 @router.post("/api/documents/{document_id}/reprocess", response_model=DocumentResponse)

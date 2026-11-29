@@ -13,6 +13,7 @@ from app.models import (
     DailyEmbeddingUsage,
     Document,
     DocumentChunk,
+    ProjectActivity,
     ResearchProject,
     TeamWorkspace,
     UserActivity,
@@ -33,7 +34,16 @@ def create_processing_project(db: Session) -> ResearchProject:
 
 
 def create_processing_tables(engine) -> None:
-    for model in (User, TeamWorkspace, ResearchProject, DailyEmbeddingUsage, Document, DocumentChunk):
+    for model in (
+        User,
+        TeamWorkspace,
+        ResearchProject,
+        UserActivity,
+        ProjectActivity,
+        DailyEmbeddingUsage,
+        Document,
+        DocumentChunk,
+    ):
         model.__table__.create(engine)
 
 
@@ -213,6 +223,72 @@ def test_reprocess_does_not_queue_a_second_job_for_a_processing_document():
 
         assert result.processing_status == "processing"
         assert tasks.tasks == []
+    engine.dispose()
+
+
+def test_bulk_reprocess_queues_only_failed_documents():
+    engine = create_engine("sqlite://")
+    create_processing_tables(engine)
+    with Session(engine) as db:
+        project = create_processing_project(db)
+        documents = {
+            status: Document(
+                project_id=project.project_id,
+                filename=f"{status}.txt",
+                file_type="txt",
+                storage_path=f"test://{status}.txt",
+                file_size=10,
+                processing_status=status,
+                processing_error=f"{status} error",
+            )
+            for status in ("failed", "processing", "ready", "quota_exceeded", "needs_api_key")
+        }
+        documents["failed_again"] = Document(
+            project_id=project.project_id,
+            filename="failed-again.txt",
+            file_type="txt",
+            storage_path="test://failed-again.txt",
+            file_size=10,
+            processing_status="failed",
+            processing_error="another failure",
+        )
+        db.add_all(documents.values())
+        db.commit()
+        failed_ids = {
+            documents["failed"].document_id,
+            documents["failed_again"].document_id,
+        }
+        tasks = BackgroundTasks()
+        user = db.get(User, project.user_id)
+
+        result = documents_router.reprocess_failed_project_documents(
+            project.project_id, tasks, db, user
+        )
+
+        assert result == {"queued_count": 2}
+        assert {task.args[0] for task in tasks.tasks} == failed_ids
+        for document in documents.values():
+            db.refresh(document)
+        assert documents["failed"].processing_status == "processing"
+        assert documents["failed"].processing_error is None
+        assert documents["failed_again"].processing_status == "processing"
+        assert documents["failed_again"].processing_error is None
+        assert documents["processing"].processing_status == "processing"
+        assert documents["ready"].processing_status == "ready"
+        assert documents["quota_exceeded"].processing_status == "quota_exceeded"
+        assert documents["needs_api_key"].processing_status == "needs_api_key"
+        assert len(
+            db.scalars(
+                select(UserActivity).where(UserActivity.action == "document.reprocessed")
+            ).all()
+        ) == 2
+
+        second_tasks = BackgroundTasks()
+        second_result = documents_router.reprocess_failed_project_documents(
+            project.project_id, second_tasks, db, user
+        )
+        assert second_result == {"queued_count": 0}
+        assert second_tasks.tasks == []
     engine.dispose()
 
 

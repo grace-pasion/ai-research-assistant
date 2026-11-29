@@ -109,6 +109,8 @@ The API enables PostgreSQL's `vector` extension and creates its tables—includi
 5. Extracted text is committed to PostgreSQL before optional embedding generation, so an embedding-provider failure or exhausted AI allowance does not discard readable text. Before calling OpenAI, the API atomically reserves the document's estimated embedding-token count against the account's daily allowance. Files that exceed the remaining allowance are marked **AI allowance reached**; their extracted text is retained and no embedding request is made. PDF pages are extracted and chunked independently, with each chunk retaining its 1-based PDF page number; other supported formats use unpaged chunks. Without an OpenAI key, extracted text can still be searched, but the document is marked as needing an API key for semantic retrieval.
 6. The UI labels files as **Uploading**, **Extracting**, **Ready**, or **Needs attention** and explains whether extracted text is usable or how to recover. Processing failures retain their server error and recommend retrying or checking the file; missing API-key and allowance states explain the affected AI features and available next steps. The UI refreshes each document's status and offers download, retry/reprocess, and delete actions. Failed items in the current bulk-upload list can also be retried; a failed document remains available for retry from the project document list after reopening. If a document is deleted while its in-process task is running, the task detects that the record is gone and stops without reporting a stale-processing error.
 
+Project editors can use **Retry all failed** in Documents to queue every document currently in the `failed` state. The API atomically claims only failed records, clears their previous errors, and schedules each retry as an in-process background task; processing, ready, quota-limited, and API-key-needed documents are not included.
+
 ### Search all projects
 
 1. The signed-in user searches saved papers and documents in projects they own, belong to through a team workspace, or can access through an accepted invitation. Optional project, source type, author, year, and exact-tag filters are applied consistently to both source types. Empty results suggest broadening the query or clearing filters.
@@ -364,6 +366,7 @@ Routes require a bearer token except health, registration, and login routes. The
 | `PATCH`, `DELETE` | `/api/projects/{project_id}/tasks/{task_id}` | Update task status; the creator or project owner may reassign, and the creator or owner may delete. |
 | `POST` | `/api/projects/{project_id}/documents` | Upload a document. |
 | `POST` | `/api/projects/{project_id}/documents/bulk` | Upload up to 20 documents with an independent accepted/error result for each file; accepted documents are processed in the API background. |
+| `POST` | `/api/projects/{project_id}/documents/reprocess-failed` | Atomically queue all failed documents in a project for background retry; requires edit access. |
 | `GET` | `/api/documents/{document_id}/download` | Download the original document. |
 | `POST` | `/api/documents/{document_id}/reprocess` | Reprocess an owned document. |
 | `DELETE` | `/api/documents/{document_id}` | Delete an owned document and its stored file. |

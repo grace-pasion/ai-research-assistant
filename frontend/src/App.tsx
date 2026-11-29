@@ -129,6 +129,7 @@ import type {
   Annotation,
   AnnotationSourceLink,
   BulkDocumentUploadResponse,
+  BulkDocumentReprocessResponse,
   Conversation,
   CrossProjectSearchResult,
   DocumentRecord,
@@ -258,6 +259,7 @@ function App() {
   const [aiUsage, setAiUsage] = useState<AIUsageResponse | null>(null);
   const [bulkUploads, setBulkUploads] = useState<UploadQueueItem[]>([]);
   const [uploadingFiles, setUploadingFiles] = useState(false);
+  const [retryingFailedDocuments, setRetryingFailedDocuments] = useState(false);
   const [pendingDocumentUpload, setPendingDocumentUpload] =
     useState<PendingDocumentUpload | null>(null);
   const [latexCompileActivities, setLatexCompileActivities] = useState<
@@ -2320,6 +2322,37 @@ function App() {
     }
   }
 
+  async function retryAllFailedDocuments() {
+    if (!project || retryingFailedDocuments || processingStatusCounts.failed === 0) return;
+    setRetryingFailedDocuments(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await request<BulkDocumentReprocessResponse>(
+        `/api/projects/${project.project_id}/documents/reprocess-failed`,
+        { method: "POST" },
+      );
+      try {
+        await loadProjectData(project);
+      } catch (cause) {
+        const detail = cause instanceof Error
+          ? cause.message
+          : "The document statuses could not be refreshed.";
+        setError(result.queued_count
+          ? `Retry was accepted for ${result.queued_count} failed document${result.queued_count === 1 ? "" : "s"}, but status could not be refreshed: ${detail}`
+          : detail);
+        return;
+      }
+      setNotice(result.queued_count
+        ? `Retry started for ${result.queued_count} failed document${result.queued_count === 1 ? "" : "s"}.`
+        : "No failed documents were waiting for retry.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not retry failed documents.");
+    } finally {
+      setRetryingFailedDocuments(false);
+    }
+  }
+
   async function runPaperSearch(queryText: string, searchProvider: string, limit = 10) {
     if (!project || queryText.trim().length < 2 || busy) return;
     setBusy(true);
@@ -4146,7 +4179,19 @@ function App() {
                     <>
                       <div className="section-heading">
                         <div><h2>Research documents</h2><p>Upload up to 20 files at once. Keep this window open until they are accepted; processing can then continue after you close it.</p></div>
-                        {canEditProject && <div className="upload-control">
+                        {canEditProject && <div className="upload-control document-upload-actions">
+                          {projectDataLoadedId === project.project_id && processingStatusCounts.failed > 0 && (
+                            <button
+                              type="button"
+                              className="button secondary small-button"
+                              disabled={retryingFailedDocuments || uploadingFiles}
+                              onClick={() => void retryAllFailedDocuments()}
+                            >
+                              {retryingFailedDocuments
+                                ? <><LoaderCircle size={14} className="spin" /> Retrying…</>
+                                : <><RotateCcw size={14} /> Retry all failed ({processingStatusCounts.failed})</>}
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="button primary upload-button"

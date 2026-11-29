@@ -561,6 +561,10 @@ class BulkDocumentUploadResponse(BaseModel):
     results: list[BulkDocumentUploadResult]
 
 
+class BulkDocumentReprocessResponse(BaseModel):
+    queued_count: int
+
+
 class AIUsageResponse(BaseModel):
     assistant_prompts_used: int
     assistant_prompts_limit: int
