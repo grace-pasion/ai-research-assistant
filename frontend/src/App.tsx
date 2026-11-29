@@ -82,6 +82,7 @@ import { CopyErrorDetailsButton } from "./CopyErrorDetailsButton";
 import { DocumentUploadDropzone } from "./DocumentUploadDropzone";
 import { PendingDocumentPreview } from "./PendingDocumentPreview";
 import { SourceSummaryDialog } from "./SourceSummaryDialog";
+import { WordCount } from "./WordCount";
 import { getUploadFileType } from "./documentFileDrop";
 import { selectedTextWithin } from "./documentSelection";
 import { formatAnswerPassageWithSources } from "./assistantPassageCitation";
@@ -4310,6 +4311,7 @@ function App() {
                     placeholder="Write a note for your synthesis…"
                   />
                 </label>
+                <WordCount text={quickNoteText} />
                 <div className="project-export-actions">
                   <button
                     type="button"
@@ -5561,6 +5563,7 @@ function App() {
                             readOnly={!canEditProject || reviewSaveBusy}
                           />
                         </label>
+                        <WordCount text={reviewProtocol} />
                         <div className="systematic-review-footer">
                           <span>
                             {reviewDirty
@@ -8593,6 +8596,7 @@ function AnnotationEditor({
               collaborators={collaborators}
               currentUserId={currentUserId}
             />
+            <WordCount text={note} />
             <button className="button primary small-button" disabled={busy || (!note.trim() && !selection)}>
               {busy ? "Saving…" : "Add comment"}
             </button>
@@ -8614,6 +8618,7 @@ function AnnotationEditor({
                         currentUserId={currentUserId}
                         aria-label="Edit annotation note"
                       />
+                      <WordCount text={editNote} />
                       <button className="button secondary small-button" type="button" disabled={busy} onClick={() => void updateAnnotation(item)}>Save note</button>
                       <button className="text-button" type="button" onClick={() => setEditingId(null)}>Cancel</button>
                     </div>

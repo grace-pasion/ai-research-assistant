@@ -299,6 +299,7 @@ h1, h2, h3, p { margin-top: 0; }
 .annotation-form { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
 .annotation-form label { color: #58655c; font-size: 10px; font-weight: 600; }
 .annotation-form textarea, .annotation-edit textarea { background: #fff; border: 1px solid #e3e9e3; border-radius: 6px; color: #445148; font: inherit; font-size: 11px; line-height: 1.5; padding: 9px; resize: vertical; }
+.text-word-count { color: #839087; display: block; font-size: 10px; font-weight: 400; margin-top: -3px; text-align: right; }
 .mentionable-textarea { position: relative; width: 100%; }
 .mentionable-textarea textarea { box-sizing: border-box; width: 100%; }
 .mention-suggestions { background: #fff; border: 1px solid #dfe7df; border-radius: 7px; box-shadow: 0 8px 24px #26392d20; display: grid; left: 0; max-height: 180px; min-width: min(280px, 100%); overflow: auto; position: absolute; top: calc(100% + 4px); z-index: 8; }
