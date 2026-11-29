@@ -29,6 +29,14 @@ const paper: Paper = {
 };
 
 describe("PaperCard compact view", () => {
+  it("offers a combined title-and-citation copy action", () => {
+    const markup = renderToStaticMarkup(
+      <PaperCard paper={paper} saved canEditProject canCommentOnProject />,
+    );
+
+    expect(markup).toContain("Copy title + citation</button>");
+  });
+
   it("shows full-text availability only on saved paper cards", () => {
     const abstractOnlyMarkup = renderToStaticMarkup(
       <PaperCard paper={paper} saved canEditProject canCommentOnProject />,

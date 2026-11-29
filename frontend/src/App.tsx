@@ -137,6 +137,7 @@ import {
 import {
   copyTextToClipboard,
   formatPaperCitation,
+  formatPaperTitleAndCitation,
   paperDoiForClipboard,
 } from "./paperCitation";
 import { preparePaperAbstract } from "./paperAbstract";
@@ -6892,7 +6893,7 @@ export function PaperCard({
   const paperAbstract = preparePaperAbstract(paper.abstract);
   const abstractId = useId();
 
-  async function copyPaperText(value: string, label: "citation" | "DOI") {
+  async function copyPaperText(value: string, label: "citation" | "DOI" | "title and citation") {
     setCopyFeedback(null);
     try {
       await copyTextToClipboard(value);
@@ -7353,6 +7354,12 @@ export function PaperCard({
           onClick={() => void copyPaperText(formatPaperCitation(paper), "citation")}
         >
           <Copy size={13} /> Copy citation
+        </button>
+        <button
+          className="button secondary small-button"
+          onClick={() => void copyPaperText(formatPaperTitleAndCitation(paper), "title and citation")}
+        >
+          <Copy size={13} /> Copy title + citation
         </button>
         {paperDoi && (
           <button

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   copyTextToClipboard,
   formatPaperCitation,
+  formatPaperTitleAndCitation,
   paperDoiForClipboard,
 } from "./paperCitation";
 import type { Paper } from "./types";
@@ -48,6 +49,13 @@ describe("paper citation copying", () => {
       + "https://doi.org/10.1234/Climate.42",
     );
     expect(paperDoiForClipboard(paper())).toBe("10.1234/Climate.42");
+  });
+
+  it("combines a labeled title and the formatted citation", () => {
+    expect(formatPaperTitleAndCitation(paper())).toBe(
+      "Title: Climate adaptation\nCitation: Jane Smith & Alex Lee. (2024). "
+      + "Climate adaptation. Journal of Research. https://doi.org/10.1234/Climate.42",
+    );
   });
 
   it("handles missing authors, year, venue, and DOI without dangling punctuation", () => {

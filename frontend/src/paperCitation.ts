@@ -50,3 +50,7 @@ export function formatPaperCitation(paper: CitationPaper): string {
   const link = doi ? `https://doi.org/${doi}` : paper.paper_url?.trim();
   return [citation, venue ? `${venue}.` : "", link ?? ""].filter(Boolean).join(" ");
 }
+
+export function formatPaperTitleAndCitation(paper: CitationPaper): string {
+  return `Title: ${paper.title.trim()}\nCitation: ${formatPaperCitation(paper)}`;
+}
