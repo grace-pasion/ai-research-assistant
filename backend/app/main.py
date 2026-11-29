@@ -1,11 +1,11 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import sessionmaker
 
 from app.config import get_settings
+from app.cors import create_cors_application
 from app.database import (
     ensure_annotation_synthesis_columns,
     ensure_document_chunk_page_column,
@@ -91,13 +91,6 @@ app = FastAPI(
     description="Manage research projects, documents, scholarly papers, and reviewed AI answers.",
     lifespan=lifespan,
 )
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=get_settings().cors_origin_list,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
-)
 app.middleware("http")(security_headers_middleware)
 
 app.include_router(auth.router)
@@ -132,3 +125,6 @@ async def unexpected_error_handler(request, exc: Exception):
 
     logging.getLogger("app").exception("Unhandled request error", exc_info=exc)
     return JSONResponse(status_code=500, content={"detail": "An unexpected server error occurred."})
+
+
+application = create_cors_application(app, get_settings().cors_origin_list)

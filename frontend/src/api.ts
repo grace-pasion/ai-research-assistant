@@ -1,6 +1,6 @@
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const ADMIN_TOKEN_KEY = "fieldnotes_admin_token";
-const GET_RETRY_DELAYS_MS = [1_000, 3_000, 7_000] as const;
+const GET_RETRY_DELAYS_MS = [1_000, 3_000, 7_000, 12_000, 18_000, 20_000] as const;
 
 async function fetchWithNetworkRetry(url: string, options: RequestInit): Promise<Response> {
   const canRetry = (options.method ?? "GET").toUpperCase() === "GET";

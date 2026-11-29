@@ -77,7 +77,7 @@ describe("API client", () => {
     await vi.runAllTimersAsync();
 
     await assertion;
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(7);
   });
 
   it("does not retry network failures for write requests", async () => {

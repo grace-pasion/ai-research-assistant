@@ -23,7 +23,7 @@ Documents, Notes, saved-paper screening, and cross-project results display chips
 | Build and publish | GitHub Actions | Installs frontend dependencies, runs Vitest, builds the static site, and publishes it to Pages on pushes to `main` or a manual workflow run. `VITE_API_URL` can be overridden with a repository Actions variable; otherwise the workflow uses the configured Render API URL. |
 | Admin portal | Separate React view at `?portal=admin` | Uses the same frontend bundle, but a separate login screen and isolated browser token. The backend grants administrator access only to existing accounts listed in `ADMIN_EMAILS`. |
 | Backend API | Python 3.12, FastAPI, SQLAlchemy, Uvicorn, Docker | Provides the JSON API, bearer-token authentication, authorization, processing, storage access, and integrations. |
-| API hosting | Render Web Service (Docker) | Runs the API. The service may sleep on the free plan; the health endpoint is `/api/health`. |
+| API hosting | Render Web Service (Docker) | Runs the API. The service may sleep on the free plan; the health endpoint is `/api/health`, and the frontend retries transient GET network failures for up to about one minute during startup. |
 | Hosted database | Supabase PostgreSQL with the `vector` extension | Stores accounts, team workspaces/memberships/channels/messages, projects, document text/chunks and embeddings, conversations, usage counters, and literature metadata. The Render configuration uses `DATABASE_URL`; `LITERATURE_DATABASE_URL` defaults to the same URL unless separately configured. |
 | Hosted file storage | Supabase Storage, private `research-documents` bucket | Stores original uploaded files. The API accesses the bucket using its server-side Supabase key; the browser does not access the bucket directly. |
 | Local development | Docker Compose, PostgreSQL 16 with pgvector | Runs the Vite development server, API, and PostgreSQL. Local Compose initializes separate `research_db` and `literature_db` databases and stores uploads in a Docker volume. Local file storage is also supported. |
@@ -424,7 +424,7 @@ Interactive API documentation is available at `/docs` on the API host.
 - Activity logging is metadata-only by design. It does not record file names or contents, search terms, assistant prompts, or generated answers. User activity history is cascade-deleted with the user account.
 - API credentials and signing secrets, including `OPENALEX_API_KEY`, are backend environment variables. The browser receives only the public API base URL.
 - `DAILY_EMBEDDING_TOKEN_LIMIT` sets the per-account daily embedding-input estimate cap (50,000 by default). Assistant draft prompts remain limited to 50 per client IP per UTC day.
-- CORS allows the configured web origin; the hosted Render configuration allows `https://grace-pasion.github.io`.
+- CORS allows the configured web origin and wraps the complete ASGI application so API-generated error responses retain CORS headers; the hosted Render configuration allows `https://grace-pasion.github.io`.
 - Supabase Storage is configured as a private bucket. The API accesses files server-to-server.
 - The hosted backend defaults to `gpt-4o-mini` for chat and `text-embedding-3-small` for embeddings. OpenAI calls can incur charges.
 - The application allowances do not change OpenAI account-level usage limits or billing controls; configure provider-side safeguards as well.
