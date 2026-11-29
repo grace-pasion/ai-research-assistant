@@ -99,7 +99,7 @@ Upload documents and search OpenAlex or Crossref for papers. In **Literature**, 
 
 After a LaTeX compile error, editors can request a formatting-only `latexindent` diff for `main.tex`, review it, and accept or decline; accepted formatting is applied to the editor and autosaved. The formatter adjusts layout only and does not repair semantic TeX errors.
 
-Failed uploads and LaTeX PDF builds include a **Copy error details** action so users can share or save diagnostic text for troubleshooting.
+Failed uploads and LaTeX PDF builds include a **Copy error details** action so users can share or save diagnostic text for troubleshooting. Failed LaTeX builds display recognized warnings separately from errors; copying retains the complete compiler output.
 
 To create a cited research brief, choose **Compare sources**, review and approve the draft, then select **Export cited brief** on the saved comparison. The editable Word document includes a findings synthesis, the evidence matrix, and bibliography; its `[S#]` markers connect claims to bibliography entries.
 

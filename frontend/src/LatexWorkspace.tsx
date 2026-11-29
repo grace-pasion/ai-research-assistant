@@ -37,6 +37,7 @@ import { documentBodyInsertionPosition, insertAtCursor } from "./latexEditor";
 import { WorkspaceVersionComparison } from "./WorkspaceVersionComparison";
 import { fetchPdfObjectUrl } from "./api";
 import { findLatexSourceLocation, sourceLineAt, sourceOffsetForLine } from "./latexDiagnostics";
+import { splitLatexBuildDiagnostics } from "./latexBuildDiagnostics";
 import { CopyErrorDetailsButton } from "./CopyErrorDetailsButton";
 import {
   acceptLatexFormattingSuggestion,
@@ -759,6 +760,7 @@ export function LatexWorkspace({
   }
 
   const compileLocation = findLatexSourceLocation(compileError);
+  const buildDiagnostics = splitLatexBuildDiagnostics(compileError);
   const compileSource = compileLocation?.filename === "main.tex"
     ? compiledSource?.main_tex
     : compileLocation
@@ -856,7 +858,8 @@ export function LatexWorkspace({
       {compileError && (
         <>
           <div className="inline-error latex-error latex-diagnostic" role="alert">
-            <pre>{compileError}</pre>
+            <h3 className="latex-diagnostic-heading">Errors</h3>
+            <pre>{buildDiagnostics.errors || "The compiler failed without reporting an error message."}</pre>
             {compileLocation && (
               <>
                 <p className="latex-diagnostic-location">
@@ -880,6 +883,12 @@ export function LatexWorkspace({
               </>
             )}
           </div>
+          {buildDiagnostics.warnings && (
+            <div className="latex-diagnostic-warning" role="status">
+              <h3 className="latex-diagnostic-heading">Warnings</h3>
+              <pre>{buildDiagnostics.warnings}</pre>
+            </div>
+          )}
           <div className="latex-error">
             <CopyErrorDetailsButton details={`LaTeX build failed\n\n${compileError}`} />
           </div>
