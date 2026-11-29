@@ -288,7 +288,7 @@ export function CrossProjectSearch({
                 </div>
               )}
             </article>
-          )) : <p className="muted compact">No sources matched those search terms and filters.</p>}
+          )) : <p className="muted compact">No sources matched those search terms and filters. Try broadening the query or clearing one or more filters.</p>}
           {hasMore && (
             <button
               type="button"

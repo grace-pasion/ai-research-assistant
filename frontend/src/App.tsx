@@ -4264,7 +4264,7 @@ function App() {
                               </button>
                               <p>{match.excerpt}</p>
                             </article>
-                          )) : <p className="muted compact">No extracted text matched that search.</p>}
+                          )) : <p className="muted compact">No extracted text matched that search. Try another term or check that the document finished processing.</p>}
                         </div>
                       )}
                       {projectDataLoadedId !== project.project_id ? (
@@ -5060,7 +5060,17 @@ function App() {
                           compact={compactPaperView}
                           onSave={() => reviewPaperBeforeSave(paper)}
                         />
-                      )) : <EmptyState icon={<Search size={21} />} title="No results found" text="Try a broader query or use the other search provider." />}
+                      )) : (
+                        <PaperSearchEmptyState
+                          provider={searchResults.provider}
+                          busy={busy}
+                          onTryOtherProvider={(nextProvider) => {
+                            setSearchText(searchResults.query);
+                            setProvider(nextProvider);
+                            void runPaperSearch(searchResults.query, nextProvider);
+                          }}
+                        />
+                      )}
                     </div>
                   )}
                   <section className="systematic-review-card" aria-labelledby="systematic-review-title">
@@ -6480,6 +6490,36 @@ function TabButton({
     >
       {icon}{children}
     </button>
+  );
+}
+
+export function PaperSearchEmptyState({
+  provider,
+  busy,
+  onTryOtherProvider,
+}: {
+  provider: string;
+  busy: boolean;
+  onTryOtherProvider: (provider: "openalex" | "crossref") => void;
+}) {
+  const nextProvider = provider === "openalex" ? "crossref" : "openalex";
+  const nextProviderLabel = nextProvider === "openalex" ? "OpenAlex" : "Crossref";
+  return (
+    <EmptyState
+      icon={<Search size={21} />}
+      title="No results found"
+      text="Try a broader query or search with the other provider."
+      action={(
+        <button
+          className="button secondary small-button"
+          type="button"
+          disabled={busy}
+          onClick={() => onTryOtherProvider(nextProvider)}
+        >
+          Search with {nextProviderLabel}
+        </button>
+      )}
+    />
   );
 }
 
