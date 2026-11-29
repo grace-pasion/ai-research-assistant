@@ -12,6 +12,7 @@ from app.database import (
     ensure_library_metadata_columns,
     ensure_notification_details_column,
     ensure_project_collaboration_columns,
+    ensure_project_paper_pin_column,
     ensure_project_paper_screening_columns,
     ensure_project_team_workspace_column,
     ensure_python_artifact_provenance_columns,
@@ -66,6 +67,7 @@ async def lifespan(app: FastAPI):
     ensure_user_username_column(research_engine)
     ensure_user_profile_picture_column(research_engine)
     ensure_project_paper_screening_columns(research_engine)
+    ensure_project_paper_pin_column(research_engine)
     ensure_notification_details_column(research_engine)
     ensure_document_chunk_page_column(research_engine)
     ensure_library_metadata_columns(research_engine)

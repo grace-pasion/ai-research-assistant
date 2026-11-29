@@ -23,6 +23,7 @@ function paper(overrides: Partial<Paper> = {}): Paper {
       { author_id: "author-2", author_name: "Alex Lee" },
     ],
     saved: false,
+    is_pinned: false,
     has_imported_full_text: false,
     screening_status: "unread",
     screening_note: "",

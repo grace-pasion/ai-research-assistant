@@ -14,6 +14,7 @@ function paper(
   status: Paper["screening_status"],
   year: number | null,
   abstract = "",
+  isPinned = false,
 ): Paper {
   return {
     paper_id: title,
@@ -28,6 +29,7 @@ function paper(
     citation_count: null,
     authors: [],
     saved: true,
+    is_pinned: isPinned,
     has_imported_full_text: false,
     screening_status: status,
     screening_note: "",
@@ -102,6 +104,22 @@ describe("literature screening filters and sorting", () => {
       .toEqual(["Alpha study", "Zebra study", "No date"]);
     expect(filterAndSortScreeningPapers(papers, "all", "", "year_asc").map((item) => item.title))
       .toEqual(["Zebra study", "Alpha study", "No date"]);
+  });
+
+  it("keeps pinned papers above unpinned papers for every sort order", () => {
+    const mixed = [
+      paper("Alpha unpinned", "include", 2024),
+      paper("Zebra pinned", "include", 2021, "", true),
+      paper("Beta pinned", "include", 2023, "", true),
+      paper("No date unpinned", "include", null),
+    ];
+
+    expect(filterAndSortScreeningPapers(mixed, "all", "", "saved").map((item) => item.title))
+      .toEqual(["Zebra pinned", "Beta pinned", "Alpha unpinned", "No date unpinned"]);
+    expect(filterAndSortScreeningPapers(mixed, "all", "", "title").map((item) => item.title))
+      .toEqual(["Beta pinned", "Zebra pinned", "Alpha unpinned", "No date unpinned"]);
+    expect(filterAndSortScreeningPapers(mixed, "all", "", "year_desc").map((item) => item.title))
+      .toEqual(["Beta pinned", "Zebra pinned", "Alpha unpinned", "No date unpinned"]);
   });
 
   it("flags differing reviewer outcomes or exclusion reasons, but not matching reviews", () => {

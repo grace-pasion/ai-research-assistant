@@ -16,6 +16,7 @@ const paper: Paper = {
   citation_count: 12,
   authors: [],
   saved: true,
+  is_pinned: false,
   has_imported_full_text: false,
   screening_status: "include",
   screening_note: "",
@@ -79,6 +80,37 @@ describe("PaperCard compact view", () => {
       '<details class="screening-review-workspace paper-screening-details" open="">',
     );
     expect(markup).not.toContain("paper-abstract-preview-compact");
+  });
+
+  it("offers project-scoped pin controls only when pinning is available", () => {
+    const pin = async () => undefined;
+    const unpinnedMarkup = renderToStaticMarkup(
+      <PaperCard
+        paper={paper}
+        saved
+        canEditProject
+        canCommentOnProject
+        onPinChange={pin}
+      />,
+    );
+    const pinnedMarkup = renderToStaticMarkup(
+      <PaperCard
+        paper={{ ...paper, is_pinned: true }}
+        saved
+        canEditProject
+        canCommentOnProject
+        onPinChange={pin}
+      />,
+    );
+    const unsavedMarkup = renderToStaticMarkup(
+      <PaperCard paper={paper} canEditProject canCommentOnProject onPinChange={pin} />,
+    );
+
+    expect(unpinnedMarkup).toContain('aria-label="Pin A paper about compact literature lists"');
+    expect(unpinnedMarkup).toContain('aria-pressed="false"');
+    expect(pinnedMarkup).toContain('aria-label="Unpin A paper about compact literature lists"');
+    expect(pinnedMarkup).toContain('aria-pressed="true"');
+    expect(unsavedMarkup).not.toContain('aria-label="Pin A paper about compact literature lists"');
   });
 
   it("does not clamp a short abstract without an expansion control", () => {

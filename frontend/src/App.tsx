@@ -2888,6 +2888,22 @@ function App() {
     }
   }
 
+  async function updatePaperPin(paper: Paper, isPinned: boolean): Promise<void> {
+    if (!project || !canEditProject) {
+      throw new Error("Editor access is required to pin project papers.");
+    }
+    const projectId = project.project_id;
+    const updated = await request<Pick<Paper, "is_pinned">>(
+      `/api/projects/${projectId}/papers/${paper.paper_id}/pin`,
+      { method: "PATCH", body: jsonBody({ is_pinned: isPinned }) },
+    );
+    if (selectedProjectIdRef.current !== projectId) return;
+    setPapers((current) => current.map((item) =>
+      item.paper_id === paper.paper_id ? { ...item, ...updated } : item,
+    ));
+    setNotice(updated.is_pinned ? "Paper pinned to the top of this project." : "Paper unpinned.");
+  }
+
   async function savePaperStudyExtraction(
     paperId: string,
     values: StudyExtractionValues,
@@ -5555,6 +5571,9 @@ function App() {
                           onMetadataChange={canEditProject
                             ? (tags, metadata) => updatePaperMetadata(paper, tags, metadata)
                             : undefined}
+                          onPinChange={canEditProject
+                            ? (isPinned) => updatePaperPin(paper, isPinned)
+                            : undefined}
                           onRemove={canEditProject ? () => void unsavePaper(paper) : undefined}
                           onAnnotate={() => {
                             setSourceAnnotationFocus(null);
@@ -6724,6 +6743,7 @@ export function PaperCard({
   canCommentOnProject,
   onSave,
   onRemove,
+  onPinChange,
   onAnnotate,
   onSummarize,
   onScreeningChange,
@@ -6745,6 +6765,7 @@ export function PaperCard({
   canCommentOnProject: boolean;
   onSave?: () => void;
   onRemove?: () => void;
+  onPinChange?: (isPinned: boolean) => Promise<void>;
   onAnnotate?: () => void;
   onSummarize?: () => void;
   onScreeningChange?: (
@@ -6788,6 +6809,8 @@ export function PaperCard({
     kind: "success" | "error";
     message: string;
   } | null>(null);
+  const [pinSaving, setPinSaving] = useState(false);
+  const [pinError, setPinError] = useState("");
   const [abstractExpanded, setAbstractExpanded] = useState(false);
   const [assignmentIds, setAssignmentIds] = useState(
     paper.screening_assignments.map((assignment) => assignment.user_id),
@@ -6835,6 +6858,19 @@ export function PaperCard({
           ? cause.message
           : `Could not copy ${label.toLowerCase()}. Check browser clipboard permissions and try again.`,
       });
+    }
+  }
+
+  async function togglePaperPin() {
+    if (!onPinChange || pinSaving) return;
+    setPinSaving(true);
+    setPinError("");
+    try {
+      await onPinChange(!paper.is_pinned);
+    } catch (cause) {
+      setPinError(cause instanceof Error ? cause.message : "Could not update this paper's pin.");
+    } finally {
+      setPinSaving(false);
     }
   }
 
@@ -6967,7 +7003,7 @@ export function PaperCard({
   }
 
   return (
-    <article className={`paper-card${compact ? " paper-card-compact" : ""}`}>
+    <article className={`paper-card${compact ? " paper-card-compact" : ""}${paper.is_pinned ? " paper-card-pinned" : ""}`}>
       {onSelectionChange && (
         <label className="paper-select">
           <input
@@ -7291,6 +7327,19 @@ export function PaperCard({
                 <Bot size={13} /> Summarize
               </button>
             )}
+            {onPinChange && (
+              <button
+                type="button"
+                className="button secondary small-button"
+                aria-label={`${paper.is_pinned ? "Unpin" : "Pin"} ${paper.title}`}
+                aria-pressed={paper.is_pinned}
+                disabled={pinSaving}
+                onClick={() => void togglePaperPin()}
+              >
+                {pinSaving ? <LoaderCircle size={13} className="spin" /> : <Pin size={13} />}
+                {pinSaving ? "Saving…" : paper.is_pinned ? "Unpin" : "Pin"}
+              </button>
+            )}
             <button className="button secondary small-button" onClick={onAnnotate} disabled={!canCommentOnProject}><Pencil size={13} /> Comment</button>
             <button className="button secondary small-button" onClick={onImportFullText} disabled={!canEditProject || importingFullText}>
               {importingFullText ? <LoaderCircle size={13} className="spin" /> : <FileText size={13} />}
@@ -7316,6 +7365,7 @@ export function PaperCard({
             {copyFeedback.message}
           </small>
         )}
+        {pinError && <small className="paper-copy-feedback error" role="alert">{pinError}</small>}
       </div>
     </article>
   );

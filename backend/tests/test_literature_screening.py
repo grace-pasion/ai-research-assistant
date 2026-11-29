@@ -10,9 +10,16 @@ from pydantic import ValidationError
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
-from app.database import ensure_project_paper_screening_columns, get_db, get_literature_db
+from app.database import (
+    ensure_project_paper_pin_column,
+    ensure_project_paper_screening_columns,
+    get_db,
+    get_literature_db,
+)
 from app.models import (
     Author,
+    Document,
+    DocumentPaper,
     Paper,
     PaperAuthor,
     PaperScreeningAssignment,
@@ -38,6 +45,7 @@ from app.routers.papers import (
     save_systematic_review,
     update_paper_screening,
     update_paper_screening_assignments,
+    update_paper_pin,
     update_reviewer_screening_decision,
 )
 from app.schemas import (
@@ -45,6 +53,7 @@ from app.schemas import (
     PaperScreeningDecisionUpdate,
     PaperScreeningAssignmentsUpdate,
     PaperScreeningUpdate,
+    PaperPinUpdate,
     PaperStudyExtractionUpdate,
     SystematicReviewUpdate,
 )
@@ -60,6 +69,8 @@ def screening_databases(tmp_path):
         User,
         TeamWorkspace,
         ResearchProject,
+        Document,
+        DocumentPaper,
         ProjectInvitation,
         ProjectPaper,
         PaperScreeningAssignment,
@@ -339,6 +350,63 @@ def test_existing_project_paper_table_gets_screening_columns(tmp_path):
         ).first()
         assert row == ("unread", "", None)
     engine.dispose()
+
+
+def test_existing_project_paper_table_gets_pin_column(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy-pins.sqlite'}")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "CREATE TABLE project_papers (project_id CHAR(32), paper_id CHAR(32), "
+                "relevance_score FLOAT, relationship_type VARCHAR(64), added_at DATETIME)"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO project_papers "
+                "(project_id, paper_id, relationship_type) VALUES ('project', 'paper', 'saved')"
+            )
+        )
+
+    ensure_project_paper_pin_column(engine)
+
+    with engine.connect() as connection:
+        columns = {
+            row["name"]
+            for row in connection.execute(text("PRAGMA table_info(project_papers)")).mappings()
+        }
+        assert "is_pinned" in columns
+        assert connection.execute(
+            text("SELECT is_pinned FROM project_papers")
+        ).scalar_one() in (False, 0)
+    engine.dispose()
+
+
+def test_saved_paper_pin_persists_and_is_returned_by_project_list(screening_databases):
+    db, literature_db, user, project, paper = screening_databases
+
+    pinned = update_paper_pin(
+        project.project_id,
+        paper.paper_id,
+        PaperPinUpdate(is_pinned=True),
+        db,
+        user,
+    )
+
+    assert pinned.is_pinned is True
+    assert db.get(ProjectPaper, (project.project_id, paper.paper_id)).is_pinned is True
+    assert list_saved_papers(project.project_id, db, literature_db, user)[0].is_pinned is True
+
+    unpinned = update_paper_pin(
+        project.project_id,
+        paper.paper_id,
+        PaperPinUpdate(is_pinned=False),
+        db,
+        user,
+    )
+
+    assert unpinned.is_pinned is False
+    assert list_saved_papers(project.project_id, db, literature_db, user)[0].is_pinned is False
 
 
 def test_screening_update_rejects_unknown_decisions_and_long_notes():

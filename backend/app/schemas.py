@@ -882,6 +882,7 @@ class PaperResponse(BaseModel):
     citation_count: int | None
     authors: list[PaperAuthorResponse] = Field(default_factory=list)
     saved: bool = False
+    is_pinned: bool = False
     has_imported_full_text: bool = False
     screening_status: Literal["unread", "undecided", "include", "exclude"] = "unread"
     screening_note: str = ""
@@ -906,6 +907,14 @@ class PaperStudyExtractionUpdate(BaseModel):
     @classmethod
     def normalize_extraction_text(cls, value: str) -> str:
         return value.strip()
+
+
+class PaperPinUpdate(BaseModel):
+    is_pinned: bool
+
+
+class PaperPinResponse(BaseModel):
+    is_pinned: bool
 
 
 class PaperScreeningUpdate(BaseModel):

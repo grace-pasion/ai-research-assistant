@@ -108,8 +108,9 @@ export function filterAndSortScreeningPapers(
     return searchableText.includes(normalizedQuery);
   });
 
-  if (sort === "saved") return filtered;
   return filtered.sort((left, right) => {
+    if (left.is_pinned !== right.is_pinned) return left.is_pinned ? -1 : 1;
+    if (sort === "saved") return 0;
     if (sort === "title") return left.title.localeCompare(right.title);
     if (left.publication_year == null) return right.publication_year == null ? 0 : 1;
     if (right.publication_year == null) return -1;

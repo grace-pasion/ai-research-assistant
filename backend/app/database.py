@@ -78,6 +78,15 @@ def ensure_project_paper_screening_columns(engine) -> None:
             )
 
 
+def ensure_project_paper_pin_column(engine) -> None:
+    columns = {column["name"] for column in inspect(engine).get_columns("project_papers")}
+    if "is_pinned" not in columns:
+        with engine.begin() as connection:
+            connection.execute(
+                text("ALTER TABLE project_papers ADD COLUMN is_pinned BOOLEAN NOT NULL DEFAULT FALSE")
+            )
+
+
 def ensure_library_metadata_columns(engine) -> None:
     document_columns = {column["name"] for column in inspect(engine).get_columns("documents")}
     paper_columns = {column["name"] for column in inspect(engine).get_columns("project_papers")}

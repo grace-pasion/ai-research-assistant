@@ -50,6 +50,8 @@ from app.schemas import (
     PaperScreeningDecisionResponse,
     PaperScreeningDecisionUpdate,
     PaperScreeningUpdate,
+    PaperPinResponse,
+    PaperPinUpdate,
     PaperStudyExtractionResponse,
     PaperStudyExtractionUpdate,
     LibraryMetadataResponse,
@@ -101,6 +103,7 @@ def _paper_response(
     screening_decisions: list[PaperScreeningDecisionResponse] | None = None,
     screening_assignments: list[PaperScreeningAssignmentResponse] | None = None,
     screening_disagreement: bool | None = None,
+    is_pinned: bool = False,
     has_imported_full_text: bool = False,
     tags: list[str] | None = None,
     metadata: dict[str, str] | None = None,
@@ -126,6 +129,7 @@ def _paper_response(
         citation_count=paper.citation_count,
         authors=[{"author_id": row.author_id, "author_name": row.author_name} for row in relationships],
         saved=saved,
+        is_pinned=is_pinned,
         has_imported_full_text=has_imported_full_text,
         screening_status=screening_status,
         screening_note=screening_note,
@@ -244,6 +248,7 @@ def list_saved_papers(
             screening_status=screening[paper_id].screening_status,
             screening_note=screening[paper_id].screening_note,
             screening_exclusion_reason=screening[paper_id].screening_exclusion_reason,
+            is_pinned=screening[paper_id].is_pinned,
             screening_decisions=decisions_by_paper.get(paper_id, []),
             screening_assignments=assignments_by_paper.get(paper_id, []),
             tags=screening[paper_id].tags,
@@ -1031,6 +1036,23 @@ def unsave_paper(
         db.delete(relation)
         record_activity(db, user.user_id, "paper.removed", project_id=project_id)
         db.commit()
+
+
+@router.patch("/{paper_id}/pin", response_model=PaperPinResponse)
+def update_paper_pin(
+    project_id: uuid.UUID,
+    paper_id: uuid.UUID,
+    payload: PaperPinUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    require_project_access(db, project_id, user.user_id, "edit")
+    relation = db.get(ProjectPaper, (project_id, paper_id))
+    if relation is None:
+        raise HTTPException(status_code=404, detail="Saved paper not found in this project.")
+    relation.is_pinned = payload.is_pinned
+    db.commit()
+    return PaperPinResponse(is_pinned=relation.is_pinned)
 
 
 @router.post(

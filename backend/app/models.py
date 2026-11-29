@@ -662,6 +662,9 @@ class ProjectPaper(ResearchBase):
         Text, nullable=False, default="", server_default=""
     )
     screening_exclusion_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    is_pinned: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     tags: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list, server_default="[]")
     custom_metadata: Mapped[dict[str, str]] = mapped_column(
         "metadata", JSON, nullable=False, default=dict, server_default="{}"
