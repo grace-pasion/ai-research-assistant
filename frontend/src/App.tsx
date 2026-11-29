@@ -148,6 +148,10 @@ import {
   getMissingPaperCitationDetails,
   paperDoiForClipboard,
 } from "./paperCitation";
+import {
+  sortLiteratureSearchResults,
+  type LiteratureResultSort,
+} from "./literatureResultSort";
 import { preparePaperAbstract } from "./paperAbstract";
 import type { StudyExtractionValues } from "./studyExtraction";
 import type {
@@ -370,6 +374,8 @@ function App() {
   const [bulkScreeningNote, setBulkScreeningNote] = useState("");
   const [screeningBusy, setScreeningBusy] = useState(false);
   const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
+  const [literatureResultSort, setLiteratureResultSort] =
+    useState<LiteratureResultSort>("relevance");
   const [pendingPaperSave, setPendingPaperSave] = useState<PendingPaperSave | null>(null);
   const [searchHistory, setSearchHistory] = useState<SearchQueryHistoryRecord[]>([]);
   const [savedPaperSearches, setSavedPaperSearches] = useState<SavedPaperSearch[]>([]);
@@ -1097,6 +1103,12 @@ function App() {
       paperMetadataFilters,
     ),
     [papers, screeningFilter, screeningQuery, screeningSort, screeningYearFilter, paperMetadataFilters],
+  );
+  const sortedLiteratureResults = useMemo(
+    () => searchResults
+      ? sortLiteratureSearchResults(searchResults.results, literatureResultSort)
+      : [],
+    [searchResults, literatureResultSort],
   );
   const screeningPublicationYears = useMemo(() => {
     const years = new Set(papers
@@ -5200,7 +5212,35 @@ function App() {
                   </form>
                   {searchResults && (
                     <div className="result-group">
-                      <div className="result-label"><span>Search results</span><small>{searchResults.result_count} papers · {searchResults.provider}</small></div>
+                      <div className="result-label literature-results-heading">
+                        <span>Search results</span>
+                        <div className="literature-results-heading-controls">
+                          <small>{searchResults.result_count} papers · {searchResults.provider}</small>
+                          {searchResults.results.length > 0 && (
+                            <label className="literature-results-sort">
+                              Sort by
+                              <select
+                                aria-label="Sort literature search results"
+                                value={literatureResultSort}
+                                onChange={(event) => {
+                                  const value = event.target.value;
+                                  if (
+                                    value === "relevance"
+                                    || value === "year_desc"
+                                    || value === "citation_count_desc"
+                                  ) {
+                                    setLiteratureResultSort(value);
+                                  }
+                                }}
+                              >
+                                <option value="relevance">Relevance</option>
+                                <option value="year_desc">Newest year</option>
+                                <option value="citation_count_desc">Most citations</option>
+                              </select>
+                            </label>
+                          )}
+                        </div>
+                      </div>
                       <div className="save-search-control">
                         <label>
                           <input
@@ -5223,7 +5263,7 @@ function App() {
                           ) ? "Search saved" : "Save search"}
                         </button>
                       </div>
-                      {searchResults.results.length ? searchResults.results.map((paper) => (
+                      {searchResults.results.length ? sortedLiteratureResults.map((paper) => (
                         <PaperCard
                           key={paper.paper_id}
                           paper={paper}

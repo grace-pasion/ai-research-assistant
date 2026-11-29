@@ -450,6 +450,10 @@ h1, h2, h3, p { margin-top: 0; }
 .result-group { margin-top: 29px; }
 .result-label { align-items: center; color: #46534b; display: flex; font-size: 12px; font-weight: 600; justify-content: space-between; margin-bottom: 11px; }
 .result-label small { color: #9aa29d; font-size: 10px; font-weight: 400; }
+.literature-results-heading { flex-wrap: wrap; gap: 8px; }
+.literature-results-heading-controls { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.literature-results-sort { align-items: center; color: #77837a; display: flex; font-size: 10px; font-weight: 400; gap: 6px; }
+.literature-results-sort select { background: #fff; border: 1px solid #dfe6e0; border-radius: 6px; color: #46534b; font-size: 10px; padding: 5px 7px; }
 .saved-searches { margin: 20px 0 16px; }
 .saved-search-row { align-items: center; background: #fff; border: 1px solid #e9ede9; border-radius: 7px; display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 7px; padding: 10px 12px; }
 .saved-search-copy { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 150px; }
