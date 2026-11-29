@@ -77,7 +77,11 @@ import { PendingDocumentPreview } from "./PendingDocumentPreview";
 import { SourceSummaryDialog } from "./SourceSummaryDialog";
 import { getUploadFileType } from "./documentFileDrop";
 import { selectedTextWithin } from "./documentSelection";
-import { findDocumentTextMatches, moveTextMatchIndex } from "./documentTextSearch";
+import {
+  findDocumentTextMatches,
+  moveTextMatchIndex,
+  segmentDocumentTextForSearch,
+} from "./documentTextSearch";
 import {
   adjustDocumentTextSize,
   adjustPdfZoom,
@@ -4418,7 +4422,13 @@ function App() {
                               >
                                 {match.document.filename}
                               </button>
-                              <p>{match.excerpt}</p>
+                              <p>
+                                {segmentDocumentTextForSearch(match.excerpt, documentQuery).map((segment, index) =>
+                                  segment.matched
+                                    ? <mark className="document-search-highlight" key={index}>{segment.text}</mark>
+                                    : <Fragment key={index}>{segment.text}</Fragment>,
+                                )}
+                              </p>
                             </article>
                           )) : <p className="muted compact">No extracted text matched that search. Try another term or check that the document finished processing.</p>}
                         </div>

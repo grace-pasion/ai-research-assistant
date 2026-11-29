@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { findDocumentTextMatches, moveTextMatchIndex } from "./documentTextSearch";
+import {
+  findDocumentTextMatches,
+  moveTextMatchIndex,
+  segmentDocumentTextForSearch,
+} from "./documentTextSearch";
 
 describe("document text search", () => {
   it("finds case-insensitive overlapping phrase matches", () => {
@@ -29,5 +33,25 @@ describe("document text search", () => {
     expect(moveTextMatchIndex(2, 1, 3)).toBe(0);
     expect(moveTextMatchIndex(0, -1, 3)).toBe(2);
     expect(moveTextMatchIndex(0, 1, 0)).toBe(0);
+  });
+
+  it("segments excerpts into plain and highlighted text, merging overlapping matches", () => {
+    expect(segmentDocumentTextForSearch("Banana!", "ana")).toEqual([
+      { text: "B", matched: false },
+      { text: "anana", matched: true },
+      { text: "!", matched: false },
+    ]);
+  });
+
+  it("keeps Unicode match segments aligned with code-point offsets", () => {
+    expect(segmentDocumentTextForSearch("🧪 Alpha", "alpha")).toEqual([
+      { text: "🧪 ", matched: false },
+      { text: "Alpha", matched: true },
+    ]);
+  });
+
+  it("returns an unhighlighted segment when no excerpt text matches", () => {
+    expect(segmentDocumentTextForSearch("Nothing here", "missing"))
+      .toEqual([{ text: "Nothing here", matched: false }]);
   });
 });

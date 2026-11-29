@@ -249,7 +249,7 @@ The verifier is another model call and can still make mistakes; evidence checkin
 - View each file's size, upload date, and processing state together in the document list, along with any processing error.
 - Use the project toolbar's **Work status** panel to follow upload queue entries, non-ready document-processing records, and the latest LaTeX compilation outcome. It prioritizes active work and items needing attention, deduplicates uploaded documents against the document list, and shows recent successful uploads and compilations.
 - Download the original file, retry processing when it is not already processing or ready, and delete it.
-- Search extracted document text and inspect matching excerpts.
+- Search extracted document text and inspect excerpts with matching text highlighted.
 - Add project-scoped tags and custom string key/value metadata, then filter documents by exact tag or metadata field and partial value.
 - Open a document from the Documents list to read its extracted text, find a word or phrase, and jump through highlighted matches alongside its notes. Adjust the original PDF zoom or extracted-text size while reading; add, edit, or delete notes and highlights there, and they persist with the project.
 - Use **New note** or `Ctrl/Cmd+Alt+N` to create a note attached to a saved project paper or document. `Ctrl/Cmd+K` opens cross-project search, `Ctrl/Cmd+Alt+U` opens document upload, and `Ctrl/Cmd+Alt+1–7` switches between the project sections. Shortcuts do not fire while typing in an editable control or while a dialog is active; adding a note requires comment access and uploading requires editor access.
