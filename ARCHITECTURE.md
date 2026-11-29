@@ -177,6 +177,7 @@ After a successful per-paper project adjudication, the editor can undo it. Undo 
 2. Document summaries use extracted text from a ready document. For a saved paper, the API prefers its latest ready, imported full-text document and falls back to the paper abstract when no imported text is ready.
 3. The API sends the title and source text to OpenAI. Text is explicitly handled as untrusted data. Sources up to 400,000 characters are accepted; long sources are summarized in 40,000-character chunks and then synthesized. Missing source text, absent API configuration, provider errors, and oversized sources are returned as explicit HTTP errors.
 4. The resulting summary is persisted in `project_source_summaries`, scoped to the project and source, with a hash of the source title and text. Other collaborators and later sessions reuse the same summary without another model request while the source is unchanged. An updated title or source text causes the cached summary to be regenerated.
+5. A collaborator with comment access can choose **Copy to notes** in the summary dialog to open a new project note draft attached to the same source and prefilled with the summary. The draft remains editable and is saved only when the collaborator submits it; notes retain the 5,000-character limit.
 
 ### Ask the research assistant
 

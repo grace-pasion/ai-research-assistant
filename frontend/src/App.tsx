@@ -72,6 +72,7 @@ import {
 import { WorkStatusPanel } from "./WorkStatusPanel";
 import { CopyErrorDetailsButton } from "./CopyErrorDetailsButton";
 import { DocumentUploadDropzone } from "./DocumentUploadDropzone";
+import { SourceSummaryDialog } from "./SourceSummaryDialog";
 import { getUploadFileType } from "./documentFileDrop";
 import { selectedTextWithin } from "./documentSelection";
 import { getDocumentStatusPresentation, type DocumentStatus } from "./documentStatus";
@@ -409,12 +410,15 @@ function App() {
     editorHasUnsavedChangesRef.current = hasUnsavedChanges;
   }, []);
   const [sourceSummary, setSourceSummary] = useState<{
+    sourceType: "document" | "paper";
+    sourceId: string;
     title: string;
     summary: string | null;
     cached: boolean;
     loading: boolean;
     error: string;
   } | null>(null);
+  const quickNoteLength = [...quickNoteText.trim()].length;
   const canEditProject = project?.access_role === "owner" || project?.access_role === "edit";
   const canCommentOnProject = canEditProject || project?.access_role === "comment";
   const pendingUploadFiles = pendingDocumentUpload
@@ -1374,6 +1378,17 @@ function App() {
     setShowInbox(false);
   }
 
+  function openQuickNoteForSource(sourceSelection: string, initialText: string) {
+    setQuickNoteSourceSelection(sourceSelection);
+    setQuickNoteText(initialText);
+    setQuickNoteError("");
+    setError("");
+    setNotice("");
+    setMobileNavigationOpen(false);
+    setShowQuickNote(true);
+    window.setTimeout(() => quickNoteTextRef.current?.focus(), 0);
+  }
+
   function openQuickNote() {
     if (!project || !canCommentOnProject) return;
     const firstSource = projectTaskSources[0];
@@ -1383,14 +1398,7 @@ function App() {
       return;
     }
     if (!setView("notes")) return;
-    setQuickNoteSourceSelection(`${firstSource.source_type}.${firstSource.source_id}`);
-    setQuickNoteText("");
-    setQuickNoteError("");
-    setError("");
-    setNotice("");
-    setMobileNavigationOpen(false);
-    setShowQuickNote(true);
-    window.setTimeout(() => quickNoteTextRef.current?.focus(), 0);
+    openQuickNoteForSource(`${firstSource.source_type}.${firstSource.source_id}`, "");
   }
 
   async function createQuickNote(event: FormEvent<HTMLFormElement>) {
@@ -1406,6 +1414,10 @@ function App() {
     const note = quickNoteText.trim();
     if (!note) {
       setQuickNoteError("Write a note before saving.");
+      return;
+    }
+    if ([...note].length > 5000) {
+      setQuickNoteError("Notes are limited to 5,000 characters. Shorten this note before saving.");
       return;
     }
 
@@ -1873,6 +1885,25 @@ function App() {
     setSourceSummary(null);
   }
 
+  function copySourceSummaryToNotes() {
+    const summary = sourceSummary;
+    if (
+      !project
+      || !canCommentOnProject
+      || !summary
+      || summary.loading
+      || summary.error
+      || !summary.summary?.trim()
+    ) return;
+    const sourceSelection = `${summary.sourceType}.${summary.sourceId}`;
+    if (!projectTaskSources.some(
+      (source) => `${source.source_type}.${source.source_id}` === sourceSelection,
+    )) return;
+    if (!setView("notes")) return;
+    closeSourceSummary();
+    openQuickNoteForSource(sourceSelection, summary.summary);
+  }
+
   async function summarizeProjectSource(
     sourceType: "document" | "paper",
     sourceId: string,
@@ -1881,7 +1912,15 @@ function App() {
     if (!project) return;
     const projectId = project.project_id;
     const requestId = ++sourceSummaryRequestIdRef.current;
-    setSourceSummary({ title, summary: null, cached: false, loading: true, error: "" });
+    setSourceSummary({
+      sourceType,
+      sourceId,
+      title,
+      summary: null,
+      cached: false,
+      loading: true,
+      error: "",
+    });
     try {
       const result = await request<SourceSummaryResponse>(
         `/api/projects/${projectId}/source-summaries`,
@@ -1893,6 +1932,8 @@ function App() {
       if (sourceSummaryRequestIdRef.current !== requestId
         || selectedProjectIdRef.current !== projectId) return;
       setSourceSummary({
+        sourceType,
+        sourceId,
         title: result.title,
         summary: result.summary,
         cached: result.cached,
@@ -1903,6 +1944,8 @@ function App() {
       if (sourceSummaryRequestIdRef.current !== requestId
         || selectedProjectIdRef.current !== projectId) return;
       setSourceSummary({
+        sourceType,
+        sourceId,
         title,
         summary: null,
         cached: false,
@@ -3857,48 +3900,23 @@ function App() {
             </div>
           )}
           {sourceSummary && (
-            <div className="modal-backdrop" onMouseDown={(event) => {
-              if (event.target === event.currentTarget) closeSourceSummary();
-            }}>
-              <section
-                className="modal-card source-summary-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="source-summary-title"
-                aria-busy={sourceSummary.loading}
-              >
-                <div className="modal-heading">
-                  <div>
-                    <p className="eyebrow">AI SOURCE SUMMARY</p>
-                    <h2 id="source-summary-title">{sourceSummary.title}</h2>
-                  </div>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    onClick={closeSourceSummary}
-                    aria-label="Close summary"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-                {sourceSummary.loading ? (
-                  <p className="source-summary-loading" role="status">
-                    <LoaderCircle size={16} className="spin" /> Summarizing source…
-                  </p>
-                ) : sourceSummary.error ? (
-                  <p className="source-summary-error" role="alert">{sourceSummary.error}</p>
-                ) : (
-                  <>
-                    <div className="source-summary-text">{sourceSummary.summary}</div>
-                    <p className="source-summary-saved">
-                      {sourceSummary.cached
-                        ? "Saved summary reused."
-                        : "Summary saved for this source and reused next time."}
-                    </p>
-                  </>
-                )}
-              </section>
-            </div>
+            <SourceSummaryDialog
+              title={sourceSummary.title}
+              summary={sourceSummary.summary}
+              cached={sourceSummary.cached}
+              loading={sourceSummary.loading}
+              error={sourceSummary.error}
+              canCopyToNotes={
+                canCommentOnProject
+                && Boolean(sourceSummary.summary?.trim())
+                && projectTaskSources.some(
+                  (source) => source.source_type === sourceSummary.sourceType
+                    && source.source_id === sourceSummary.sourceId,
+                )
+              }
+              onCopyToNotes={copySourceSummaryToNotes}
+              onClose={closeSourceSummary}
+            />
           )}
           {showInbox && (
             <InboxDialog
@@ -3980,6 +3998,11 @@ function App() {
                   Choose a saved paper or project document to attach this note to.
                 </p>
                 {quickNoteError && <p className="inline-error" role="alert">{quickNoteError}</p>}
+                {quickNoteLength > 5000 && !quickNoteError && (
+                  <p className="inline-error" role="alert">
+                    Notes are limited to 5,000 characters. Shorten this note before saving.
+                  </p>
+                )}
                 <label>
                   Source
                   <select
@@ -4004,8 +4027,11 @@ function App() {
                   <textarea
                     ref={quickNoteTextRef}
                     value={quickNoteText}
-                    onChange={(event) => setQuickNoteText(event.target.value)}
-                    maxLength={5000}
+                    onChange={(event) => {
+                      setQuickNoteText(event.target.value);
+                      setQuickNoteError("");
+                    }}
+                    maxLength={10000}
                     rows={5}
                     required
                     disabled={quickNoteBusy}
@@ -4024,7 +4050,12 @@ function App() {
                   <button
                     type="submit"
                     className="button primary"
-                    disabled={quickNoteBusy || !projectTaskSources.length || !quickNoteText.trim()}
+                    disabled={
+                      quickNoteBusy
+                      || !projectTaskSources.length
+                      || !quickNoteText.trim()
+                      || quickNoteLength > 5000
+                    }
                   >
                     {quickNoteBusy ? "Saving…" : "Save note"}
                   </button>
