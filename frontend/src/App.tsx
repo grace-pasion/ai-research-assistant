@@ -319,6 +319,7 @@ function App() {
     metadataValue: "",
   });
   const [papers, setPapers] = useState<Paper[]>([]);
+  const [compactPaperView, setCompactPaperView] = useState(false);
   const [systematicReview, setSystematicReview] = useState<SystematicReview | null>(null);
   const [reviewQuestion, setReviewQuestion] = useState("");
   const [reviewProtocol, setReviewProtocol] = useState("");
@@ -4879,6 +4880,24 @@ function App() {
                 <section className="section-content">
                   <div className="section-heading">
                     <div><h2>Discover literature</h2><p>Search scholarly indexes by topic or meaning; abstracts are semantically ranked when OpenAI is configured.</p></div>
+                    <div className="paper-list-density" role="group" aria-label="Paper list density">
+                      <button
+                        className="button secondary small-button"
+                        type="button"
+                        aria-pressed={!compactPaperView}
+                        onClick={() => setCompactPaperView(false)}
+                      >
+                        Comfortable
+                      </button>
+                      <button
+                        className="button secondary small-button"
+                        type="button"
+                        aria-pressed={compactPaperView}
+                        onClick={() => setCompactPaperView(true)}
+                      >
+                        Compact
+                      </button>
+                    </div>
                   </div>
                   <div className="reference-toolbar">
                     <div className="reference-toolbar-copy">
@@ -5038,6 +5057,7 @@ function App() {
                           canEditProject={canEditProject}
                           canCommentOnProject={canCommentOnProject}
                           alreadySaved={paper.saved}
+                          compact={compactPaperView}
                           onSave={() => reviewPaperBeforeSave(paper)}
                         />
                       )) : <EmptyState icon={<Search size={21} />} title="No results found" text="Try a broader query or use the other search provider." />}
@@ -5370,6 +5390,7 @@ function App() {
                         <PaperCard
                           paper={paper}
                           saved
+                          compact={compactPaperView}
                           canEditProject={canEditProject}
                           canCommentOnProject={canCommentOnProject}
                           selected={selectedPaperIds.has(paper.paper_id)}
@@ -6524,10 +6545,11 @@ function DocumentStatusMessage({
   );
 }
 
-function PaperCard({
+export function PaperCard({
   paper,
   saved = false,
   alreadySaved = false,
+  compact = false,
   canEditProject,
   canCommentOnProject,
   onSave,
@@ -6548,6 +6570,7 @@ function PaperCard({
   paper: Paper;
   saved?: boolean;
   alreadySaved?: boolean;
+  compact?: boolean;
   canEditProject: boolean;
   canCommentOnProject: boolean;
   onSave?: () => void;
@@ -6701,7 +6724,7 @@ function PaperCard({
   }
 
   return (
-    <article className="paper-card">
+    <article className={`paper-card${compact ? " paper-card-compact" : ""}`}>
       {onSelectionChange && (
         <label className="paper-select">
           <input
@@ -6723,7 +6746,14 @@ function PaperCard({
         </p>
         {paperAbstract.text && (
           <p className="paper-abstract">
-            <span id={`paper-abstract-${abstractId}`}>
+            <span
+              className={
+                compact && paperAbstract.hasMore && !abstractExpanded
+                  ? "paper-abstract-preview-compact"
+                  : undefined
+              }
+              id={`paper-abstract-${abstractId}`}
+            >
               {abstractExpanded ? paperAbstract.text : paperAbstract.preview}
               {paperAbstract.hasMore && !abstractExpanded ? "… " : ""}
             </span>
@@ -6744,7 +6774,8 @@ function PaperCard({
         )}
         {paper.doi && <p className="doi-line">DOI: {paper.doi.replace(/^https?:\/\/doi\.org\//, "")}</p>}
         {saved && (
-          <div className="screening-review-workspace">
+          <details className="screening-review-workspace paper-screening-details" open={!compact}>
+            <summary>Screening and reviewer details</summary>
             <section className="screening-review-panel" aria-label="Project adjudication">
               <strong>Project adjudication</strong>
               <div className="screening-controls">
@@ -6956,7 +6987,7 @@ function PaperCard({
                 </ul>
               )}
             </section>
-          </div>
+          </details>
         )}
         {saved && (
           <LibraryMetadataEditor
