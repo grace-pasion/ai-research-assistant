@@ -9,6 +9,20 @@ export type ScreeningStatusFilter = Paper["screening_status"] | "all";
 export type ScreeningSort = "saved" | "title" | "year_desc" | "year_asc";
 export type ScreeningYearFilter = number | "all" | "unknown";
 
+export type ProjectAdjudicationSnapshot = Pick<
+  Paper,
+  "screening_status" | "screening_note" | "screening_exclusion_reason"
+>;
+
+export function matchesProjectAdjudication(
+  current: ProjectAdjudicationSnapshot,
+  expected: ProjectAdjudicationSnapshot,
+): boolean {
+  return current.screening_status === expected.screening_status
+    && current.screening_note === expected.screening_note
+    && current.screening_exclusion_reason === expected.screening_exclusion_reason;
+}
+
 export function hasScreeningFilters(
   status: ScreeningStatusFilter,
   query: string,

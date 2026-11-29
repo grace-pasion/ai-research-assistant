@@ -4,6 +4,7 @@ import {
   filterAndSortScreeningPapers,
   hasScreeningFilters,
   hasScreeningDisagreement,
+  matchesProjectAdjudication,
   screeningFilterLabels,
 } from "./literatureScreening";
 import type { Paper, PaperScreeningDecision } from "./types";
@@ -130,5 +131,29 @@ describe("literature screening filters and sorting", () => {
       decision("two", "exclude", "wrong_outcome"),
     ])).toBe(true);
     expect(exclusionReasonLabel("wrong_population")).toBe("Wrong population");
+  });
+});
+
+describe("project adjudication undo", () => {
+  const savedDecision = {
+    screening_status: "exclude" as const,
+    screening_note: "Outcome not measured",
+    screening_exclusion_reason: "wrong_outcome" as const,
+  };
+
+  it("only allows undo while the saved status, note, and reason still match", () => {
+    expect(matchesProjectAdjudication(savedDecision, savedDecision)).toBe(true);
+    expect(matchesProjectAdjudication(
+      { ...savedDecision, screening_status: "include" },
+      savedDecision,
+    )).toBe(false);
+    expect(matchesProjectAdjudication(
+      { ...savedDecision, screening_note: "Updated note" },
+      savedDecision,
+    )).toBe(false);
+    expect(matchesProjectAdjudication(
+      { ...savedDecision, screening_exclusion_reason: "wrong_population" },
+      savedDecision,
+    )).toBe(false);
   });
 });

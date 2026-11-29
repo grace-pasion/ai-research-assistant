@@ -90,8 +90,10 @@ import {
   filterAndSortScreeningPapers,
   hasScreeningFilters,
   hasScreeningDisagreement,
+  matchesProjectAdjudication,
   screeningFilterLabels,
   SCREENING_EXCLUSION_REASONS,
+  type ProjectAdjudicationSnapshot,
   type ScreeningSort,
   type ScreeningStatusFilter,
   type ScreeningYearFilter,
@@ -2639,8 +2641,9 @@ function App() {
     screeningStatus: Paper["screening_status"],
     screeningNote: string,
     exclusionReason: ScreeningExclusionReason | null,
-  ) {
-    if (!project) return;
+    action: "save" | "undo" = "save",
+  ): Promise<boolean> {
+    if (!project) return false;
     setError("");
     try {
       const updated = await request<{
@@ -2668,9 +2671,11 @@ function App() {
           }
           : item,
       ));
-      setNotice("Screening decision saved.");
+      setNotice(action === "undo" ? "Previous screening decision restored." : "Screening decision saved.");
+      return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save this screening decision.");
+      return false;
     }
   }
 
@@ -5408,7 +5413,8 @@ function App() {
                             ? (selected) => togglePaperSelection(paper.paper_id, selected)
                             : undefined}
                           onScreeningChange={canEditProject
-                            ? (status, note, reason) => void updatePaperScreening(paper, status, note, reason)
+                            ? (status, note, reason, action) =>
+                              updatePaperScreening(paper, status, note, reason, action)
                             : undefined}
                           currentUserId={user?.user_id ?? null}
                           onReviewerDecisionChange={canEditProject
@@ -6621,7 +6627,8 @@ export function PaperCard({
     status: Paper["screening_status"],
     note: string,
     reason: ScreeningExclusionReason | null,
-  ) => void;
+    action: "save" | "undo",
+  ) => Promise<boolean>;
   currentUserId?: string | null;
   onReviewerDecisionChange?: (
     status: PaperScreeningDecision["screening_status"],
@@ -6641,6 +6648,12 @@ export function PaperCard({
   const [screeningReason, setScreeningReason] = useState<ScreeningExclusionReason | "">(
     paper.screening_exclusion_reason ?? "",
   );
+  const [screeningUndo, setScreeningUndo] = useState<{
+    previous: ProjectAdjudicationSnapshot;
+    applied: ProjectAdjudicationSnapshot;
+  } | null>(null);
+  const [screeningAction, setScreeningAction] = useState<"save" | "undo" | null>(null);
+  const [screeningActionError, setScreeningActionError] = useState("");
   const [reviewerStatus, setReviewerStatus] = useState<PaperScreeningDecision["screening_status"] | "">("");
   const [reviewerReason, setReviewerReason] = useState<ScreeningExclusionReason | "">("");
   const [reviewerNote, setReviewerNote] = useState("");
@@ -6705,6 +6718,9 @@ export function PaperCard({
     setScreeningStatus(paper.screening_status);
     setScreeningNote(paper.screening_note);
     setScreeningReason(paper.screening_exclusion_reason ?? "");
+    setScreeningUndo((current) =>
+      current && matchesProjectAdjudication(paper, current.applied) ? current : null,
+    );
   }, [paper.screening_status, paper.screening_note, paper.screening_exclusion_reason]);
 
   useEffect(() => {
@@ -6723,6 +6739,69 @@ export function PaperCard({
     myDecision?.exclusion_reason,
     reviewerDirty,
   ]);
+
+  async function saveProjectAdjudication() {
+    if (!onScreeningChange || screeningAction) return;
+    const previous: ProjectAdjudicationSnapshot = {
+      screening_status: paper.screening_status,
+      screening_note: paper.screening_note,
+      screening_exclusion_reason: paper.screening_exclusion_reason,
+    };
+    const applied: ProjectAdjudicationSnapshot = {
+      screening_status: screeningStatus,
+      screening_note: screeningNote,
+      screening_exclusion_reason:
+        screeningStatus === "exclude" && screeningReason ? screeningReason : null,
+    };
+    setScreeningAction("save");
+    setScreeningActionError("");
+    setScreeningUndo({ previous, applied });
+    try {
+      if (!await onScreeningChange(
+        applied.screening_status,
+        applied.screening_note,
+        applied.screening_exclusion_reason,
+        "save",
+      )) {
+        setScreeningUndo(null);
+      }
+    } catch (cause) {
+      setScreeningUndo(null);
+      setScreeningActionError(
+        cause instanceof Error ? cause.message : "Could not save this screening decision.",
+      );
+    } finally {
+      setScreeningAction(null);
+    }
+  }
+
+  async function undoProjectAdjudication() {
+    const undo = screeningUndo;
+    if (!undo || !matchesProjectAdjudication(paper, undo.applied) ||
+      !onScreeningChange || screeningAction
+    ) return;
+    setScreeningAction("undo");
+    setScreeningActionError("");
+    try {
+      if (await onScreeningChange(
+        undo.previous.screening_status,
+        undo.previous.screening_note,
+        undo.previous.screening_exclusion_reason,
+        "undo",
+      )) {
+        setScreeningStatus(undo.previous.screening_status);
+        setScreeningNote(undo.previous.screening_note);
+        setScreeningReason(undo.previous.screening_exclusion_reason ?? "");
+        setScreeningUndo(null);
+      }
+    } catch (cause) {
+      setScreeningActionError(
+        cause instanceof Error ? cause.message : "Could not restore this screening decision.",
+      );
+    } finally {
+      setScreeningAction(null);
+    }
+  }
 
   async function saveReviewerDecision() {
     if (!onReviewerDecisionChange || !reviewerStatus) return;
@@ -6823,7 +6902,10 @@ export function PaperCard({
                   Final decision
                   <select
                     value={screeningStatus}
-                    onChange={(event) => setScreeningStatus(event.target.value as Paper["screening_status"])}
+                    onChange={(event) => {
+                      setScreeningStatus(event.target.value as Paper["screening_status"]);
+                      setScreeningUndo(null);
+                    }}
                     aria-label={`Project adjudication for ${paper.title}`}
                     disabled={!canEditProject}
                   >
@@ -6838,9 +6920,10 @@ export function PaperCard({
                     Exclusion reason
                     <select
                       value={screeningReason}
-                      onChange={(event) =>
-                        setScreeningReason(event.target.value as ScreeningExclusionReason | "")
-                      }
+                      onChange={(event) => {
+                        setScreeningReason(event.target.value as ScreeningExclusionReason | "");
+                        setScreeningUndo(null);
+                      }}
                       disabled={!canEditProject}
                     >
                       <option value="">Choose a reason</option>
@@ -6854,7 +6937,10 @@ export function PaperCard({
                   Adjudication note
                   <input
                     value={screeningNote}
-                    onChange={(event) => setScreeningNote(event.target.value)}
+                    onChange={(event) => {
+                      setScreeningNote(event.target.value);
+                      setScreeningUndo(null);
+                    }}
                     maxLength={500}
                     placeholder="Optional note"
                     aria-label={`Adjudication note for ${paper.title}`}
@@ -6863,12 +6949,9 @@ export function PaperCard({
                 </label>
                 <button
                   className="button secondary small-button"
-                  onClick={() => onScreeningChange?.(
-                    screeningStatus,
-                    screeningNote,
-                    screeningStatus === "exclude" && screeningReason ? screeningReason : null,
-                  )}
-                  disabled={!onScreeningChange ||
+                  type="button"
+                  onClick={() => void saveProjectAdjudication()}
+                  disabled={!onScreeningChange || screeningAction !== null ||
                     screeningStatus === "exclude" && !screeningReason ||
                     screeningStatus === "exclude" && screeningReason === "other" && !screeningNote.trim() ||
                     screeningStatus === paper.screening_status &&
@@ -6876,9 +6959,21 @@ export function PaperCard({
                     (screeningStatus !== "exclude" || screeningReason === (paper.screening_exclusion_reason ?? ""))
                   }
                 >
-                  Save adjudication
+                  {screeningAction === "save" ? "Saving…" : "Save adjudication"}
                 </button>
+                {screeningUndo && matchesProjectAdjudication(paper, screeningUndo.applied) && (
+                  <button
+                    className="button secondary small-button"
+                    type="button"
+                    aria-label={`Undo project adjudication for ${paper.title}`}
+                    onClick={() => void undoProjectAdjudication()}
+                    disabled={screeningAction !== null}
+                  >
+                    {screeningAction === "undo" ? "Undoing…" : "Undo"}
+                  </button>
+                )}
               </div>
+              {screeningActionError && <p className="screening-form-error" role="alert">{screeningActionError}</p>}
             </section>
             <section className="screening-review-panel screening-assignment-panel" aria-label="Paper review assignments">
               <strong>Review assignments</strong>
