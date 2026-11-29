@@ -72,6 +72,7 @@ import {
 import { WorkStatusPanel } from "./WorkStatusPanel";
 import { CopyErrorDetailsButton } from "./CopyErrorDetailsButton";
 import { DocumentUploadDropzone } from "./DocumentUploadDropzone";
+import { PendingDocumentPreview } from "./PendingDocumentPreview";
 import { SourceSummaryDialog } from "./SourceSummaryDialog";
 import { getUploadFileType } from "./documentFileDrop";
 import { selectedTextWithin } from "./documentSelection";
@@ -4314,6 +4315,7 @@ function App() {
                                 <div className="pending-upload-file-details">
                                   <strong title={file.name}>{file.name}</strong>
                                   <span>{formatBytes(file.size)} · {getUploadFileType(file)}</span>
+                                  <PendingDocumentPreview file={file} />
                                 </div>
                                 <button
                                   className="text-button"

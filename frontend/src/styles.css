@@ -219,6 +219,12 @@ h1, h2, h3, p { margin-top: 0; }
 .pending-upload-file-details { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pending-upload-file-details strong { color: #4b584f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pending-upload-file-details span { color: #89938b; font-size: 9px; }
+.pending-upload-preview { margin-top: 3px; }
+.pending-upload-preview-toggle { font-size: 9px; margin: 0; }
+.pending-upload-preview-content { display: grid; gap: 5px; margin-top: 6px; min-width: 0; }
+.pending-upload-preview-content small, .pending-upload-preview-message { color: #77837a; font-size: 9px; line-height: 1.5; margin: 0; }
+.pending-upload-preview-frame { background: #f5f7f5; border: 1px solid #e3e9e3; border-radius: 5px; height: min(320px, 55vh); width: 100%; }
+.pending-upload-preview-text { background: #f7f9f7; border: 1px solid #e3e9e3; border-radius: 5px; color: #4c5a50; font: 10px/1.5 var(--mono); margin: 0; max-height: 320px; overflow: auto; padding: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .pending-upload-item .text-button { font-size: 9px; margin: 0; }
 .pending-upload-actions { border-top: 1px solid #edf0ed; justify-content: flex-end; }
 .pending-upload-actions > span { margin-right: auto; }

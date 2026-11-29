@@ -103,7 +103,7 @@ The API enables PostgreSQL's `vector` extension and creates its tables—includi
 
 ### Upload and prepare a document
 
-1. The signed-in user uploads one or more PDF, DOCX, TXT, or Markdown files to a project. Bulk requests accept up to 20 files and return an individual result for each file.
+1. The signed-in user selects one or more PDF, DOCX, TXT, or Markdown files for a project. Before transfer, the browser can show the first PDF page or a bounded text/Markdown excerpt locally; DOCX files retain their name, size, and type preview. No file is sent until the user confirms the upload. Bulk requests accept up to 20 files and return an individual result for each file.
 2. The API verifies project access, file type, non-empty content, and the configured per-file upload-size limit, then writes each valid original to local storage or the private Supabase bucket and persists its document record.
 3. After the bulk request is accepted, an in-process background task is scheduled for each saved document. Processing continues if the user closes the browser; reopening the project shows the persisted per-document status. This depends on the API process remaining available.
 4. An in-process background task extracts text. PDFs use PyMuPDF; DOCX uses `python-docx`; scanned PDF pages use Tesseract OCR.
