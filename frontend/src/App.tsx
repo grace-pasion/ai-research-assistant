@@ -53,6 +53,10 @@ import {
   rememberProjectSection,
   resolveProjectSection,
 } from "./projectSectionMemory";
+import {
+  readRememberedPaperListSort as readStoredPaperListSort,
+  rememberPaperListSort,
+} from "./paperListSortMemory";
 import { confirmDestructiveAction } from "./destructiveConfirmation";
 import { ActiveFilterSummary } from "./ActiveFilterSummary";
 import { CrossProjectSearch } from "./CrossProjectSearch";
@@ -617,6 +621,22 @@ function App() {
       return null;
     }
   }, []);
+  const readRememberedPaperListSort = useCallback((
+    userId: string | null,
+    projectId: string,
+  ): ScreeningSort | null => {
+    if (!userId) return null;
+    try {
+      return readStoredPaperListSort(window.localStorage, userId, projectId);
+    } catch (cause) {
+      setError((current) => current || (
+        cause instanceof Error
+          ? cause.message
+          : "Could not read the paper-list sort from this browser."
+      ));
+      return null;
+    }
+  }, []);
 
   const selectProject = useCallback((
     nextProject: Project | null,
@@ -639,12 +659,17 @@ function App() {
       && !alreadyConfirmedUnsavedChanges
       && !confirmUnsavedEditorLeave(editorHasUnsavedChangesRef.current)
     ) return false;
-    if (projectChanged) editorHasUnsavedChangesRef.current = false;
+    if (projectChanged) {
+      editorHasUnsavedChangesRef.current = false;
+      setScreeningSort(nextProject
+        ? readRememberedPaperListSort(userId, nextProject.project_id) ?? "saved"
+        : "saved");
+    }
     setProject(nextProject);
     viewRef.current = nextView;
     setViewState(nextView);
     return true;
-  }, [readRememberedProjectSection]);
+  }, [readRememberedPaperListSort, readRememberedProjectSection]);
 
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -2350,6 +2375,25 @@ function App() {
       setError(cause instanceof Error ? cause.message : "Could not retry failed documents.");
     } finally {
       setRetryingFailedDocuments(false);
+    }
+  }
+
+  function changeScreeningSort(sort: ScreeningSort) {
+    setScreeningSort(sort);
+    if (!user || !project) return;
+    try {
+      rememberPaperListSort(
+        window.localStorage,
+        user.user_id,
+        project.project_id,
+        sort,
+      );
+    } catch (cause) {
+      setError((current) => current || (
+        cause instanceof Error
+          ? cause.message
+          : "Could not save the paper-list sort in this browser."
+      ));
     }
   }
 
@@ -5322,7 +5366,7 @@ function App() {
                             Sort by
                             <select
                               value={screeningSort}
-                              onChange={(event) => setScreeningSort(event.target.value as ScreeningSort)}
+                              onChange={(event) => changeScreeningSort(event.target.value as ScreeningSort)}
                             >
                               <option value="saved">Recently saved</option>
                               <option value="title">Title</option>
