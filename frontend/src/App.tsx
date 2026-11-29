@@ -18,6 +18,7 @@ import {
   LoaderCircle,
   LogOut,
   Menu,
+  Minus,
   MoreHorizontal,
   MessageSquareText,
   Plus,
@@ -76,6 +77,16 @@ import { PendingDocumentPreview } from "./PendingDocumentPreview";
 import { SourceSummaryDialog } from "./SourceSummaryDialog";
 import { getUploadFileType } from "./documentFileDrop";
 import { selectedTextWithin } from "./documentSelection";
+import {
+  adjustDocumentTextSize,
+  adjustPdfZoom,
+  buildDocumentPdfSource,
+  DOCUMENT_TEXT_SIZE_DEFAULT,
+  DOCUMENT_TEXT_SIZE_MAX,
+  DOCUMENT_TEXT_SIZE_MIN,
+  PDF_ZOOM_MAX,
+  PDF_ZOOM_MIN,
+} from "./documentReaderSettings";
 import { getDocumentStatusPresentation, type DocumentStatus } from "./documentStatus";
 import {
   buildWorkStatusItems,
@@ -6569,6 +6580,7 @@ function DocumentPdfPreview({
 }) {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [zoom, setZoom] = useState(100);
 
   useEffect(() => {
     let active = true;
@@ -6596,10 +6608,43 @@ function DocumentPdfPreview({
       {error && <p className="inline-error">{error}</p>}
       {!error && !pdfUrl && <p className="muted compact">Loading original PDF…</p>}
       {pdfUrl && (
-        <iframe
-          title="Original research document"
-          src={`${pdfUrl}#page=${pageNumber ?? 1}`}
-        />
+        <>
+          <div className="reader-scale-controls document-pdf-zoom-controls" role="group" aria-label="PDF zoom">
+            <span className="reader-scale-label">PDF zoom</span>
+            <button
+              className="button secondary small-button"
+              type="button"
+              aria-label="Zoom out PDF"
+              disabled={zoom <= PDF_ZOOM_MIN}
+              onClick={() => setZoom((current) => adjustPdfZoom(current, -1))}
+            >
+              <Minus size={13} />
+            </button>
+            <output aria-live="polite">{zoom}%</output>
+            <button
+              className="button secondary small-button"
+              type="button"
+              aria-label="Zoom in PDF"
+              disabled={zoom >= PDF_ZOOM_MAX}
+              onClick={() => setZoom((current) => adjustPdfZoom(current, 1))}
+            >
+              <Plus size={13} />
+            </button>
+            <button
+              className="button secondary small-button"
+              type="button"
+              aria-label="Reset PDF zoom"
+              disabled={zoom === 100}
+              onClick={() => setZoom(100)}
+            >
+              Reset
+            </button>
+          </div>
+          <iframe
+            title="Original research document"
+            src={buildDocumentPdfSource(pdfUrl, pageNumber, zoom)}
+          />
+        </>
       )}
     </details>
   );
@@ -7632,6 +7677,7 @@ function AnnotationEditor({
   const [selection, setSelection] = useState<{ quote: string; start_offset: number; end_offset: number } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editNote, setEditNote] = useState("");
+  const [readerTextSize, setReaderTextSize] = useState(DOCUMENT_TEXT_SIZE_DEFAULT);
   const [collaborators, setCollaborators] = useState<ProjectCollaborator[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -7906,11 +7952,40 @@ function AnnotationEditor({
         </div>
         <span>{annotations.length} saved</span>
       </div>
+      {sourcePath && (
+        <div className="reader-scale-controls annotation-text-size-controls" role="group" aria-label="Text size">
+          <span className="reader-scale-label">Text size</span>
+          <button
+            className="button secondary small-button"
+            type="button"
+            aria-label="Decrease text size"
+            disabled={readerTextSize <= DOCUMENT_TEXT_SIZE_MIN}
+            onClick={() => setReaderTextSize((current) => adjustDocumentTextSize(current, -1))}
+          >
+            <Minus size={13} />
+          </button>
+          <output aria-live="polite">{readerTextSize}px</output>
+          <button
+            className="button secondary small-button"
+            type="button"
+            aria-label="Increase text size"
+            disabled={readerTextSize >= DOCUMENT_TEXT_SIZE_MAX}
+            onClick={() => setReaderTextSize((current) => adjustDocumentTextSize(current, 1))}
+          >
+            <Plus size={13} />
+          </button>
+        </div>
+      )}
       {error && <p className="inline-error" role="alert">{error}</p>}
       {loading ? <p className="muted compact">Loading source and annotations…</p> : (
         <>
           {text ? (
-            <div className="annotation-source" ref={sourceRef} onMouseUp={() => setCopyFeedback(null)}>
+            <div
+              className="annotation-source"
+              ref={sourceRef}
+              onMouseUp={() => setCopyFeedback(null)}
+              style={sourcePath ? { fontSize: `${readerTextSize}px` } : undefined}
+            >
               {sourceParts.length ? sourceParts : text}
             </div>
           ) : (
