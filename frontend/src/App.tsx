@@ -84,6 +84,7 @@ import { PendingDocumentPreview } from "./PendingDocumentPreview";
 import { SourceSummaryDialog } from "./SourceSummaryDialog";
 import { getUploadFileType } from "./documentFileDrop";
 import { selectedTextWithin } from "./documentSelection";
+import { formatAnswerPassageWithSources } from "./assistantPassageCitation";
 import {
   findDocumentTextMatches,
   moveTextMatchIndex,
@@ -6792,7 +6793,71 @@ function AnswerContent({
   sources: Source[];
   onSourceClick: (source: Source) => void;
 }) {
+  const passageRef = useRef<HTMLDivElement>(null);
+  const [copyFeedback, setCopyFeedback] = useState<{
+    kind: "copying" | "success" | "error";
+    message: string;
+  } | null>(null);
   const matrixRows = parseComparisonMatrix(content);
+
+  async function copySelectedPassage() {
+    const passageContainer = passageRef.current;
+    const selectedText = passageContainer
+      ? selectedTextWithin(passageContainer, window.getSelection())
+      : null;
+    if (!selectedText) {
+      setCopyFeedback({ kind: "error", message: "Select answer text before copying." });
+      return;
+    }
+
+    const copyText = formatAnswerPassageWithSources(selectedText, sources);
+    if (!copyText) {
+      setCopyFeedback({
+        kind: "error",
+        message: "Include at least one [S#] citation in your selection to copy its source reference.",
+      });
+      return;
+    }
+
+    setCopyFeedback({ kind: "copying", message: "Copying passage…" });
+    try {
+      await copyTextToClipboard(copyText);
+      setCopyFeedback({ kind: "success", message: "Passage and citation copied." });
+    } catch (cause) {
+      setCopyFeedback({
+        kind: "error",
+        message: cause instanceof Error
+          && cause.message === "Clipboard access is unavailable in this browser."
+          ? cause.message
+          : "Could not copy the passage. Check browser clipboard permissions and try again.",
+      });
+    }
+  }
+
+  const copyTools = sources.length > 0 && (
+    <div className="answer-copy-tools">
+      <button
+        type="button"
+        className="brief-export-button"
+        disabled={copyFeedback?.kind === "copying"}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => void copySelectedPassage()}
+      >
+        <Copy size={13} aria-hidden="true" />
+        Copy selected passage + citation
+      </button>
+      <span className="answer-copy-hint">Include its [S#] citation in your selection.</span>
+      {copyFeedback && (
+        <span
+          className={`answer-copy-feedback${copyFeedback.kind === "error" ? " error" : ""}`}
+          role={copyFeedback.kind === "error" ? "alert" : "status"}
+        >
+          {copyFeedback.message}
+        </span>
+      )}
+    </div>
+  );
+
   if (matrixRows) {
     const headers = [
       "Source",
@@ -6804,28 +6869,44 @@ function AnswerContent({
       "Citations",
     ];
     return (
-      <div className="comparison-matrix-wrap">
-        <table className="comparison-matrix">
-          <caption>Evidence comparison matrix</caption>
-          <thead><tr>{headers.map((header) => <th key={header}>{header}</th>)}</tr></thead>
-          <tbody>
-            {matrixRows.map((row, rowIndex) => (
-              <tr key={`${row[0]}-${rowIndex}`}>
-                {row.map((cell, cellIndex) => (
-                  <td key={cellIndex}>
-                    {renderCitedText(cell, sources, onSourceClick)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="answer-content-with-copy">
+        <div
+          className="comparison-matrix-wrap"
+          ref={passageRef}
+          onMouseUp={() => setCopyFeedback(null)}
+          onKeyUp={() => setCopyFeedback(null)}
+        >
+          <table className="comparison-matrix">
+            <caption>Evidence comparison matrix</caption>
+            <thead><tr>{headers.map((header) => <th key={header}>{header}</th>)}</tr></thead>
+            <tbody>
+              {matrixRows.map((row, rowIndex) => (
+                <tr key={`${row[0]}-${rowIndex}`}>
+                  {row.map((cell, cellIndex) => (
+                    <td key={cellIndex}>
+                      {renderCitedText(cell, sources, onSourceClick)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {copyTools}
       </div>
     );
   }
   return (
-    <div className="message-content">
-      {renderCitedText(content, sources, onSourceClick)}
+    <div className="answer-content-with-copy">
+      <div
+        className="message-content"
+        ref={passageRef}
+        onMouseUp={() => setCopyFeedback(null)}
+        onKeyUp={() => setCopyFeedback(null)}
+      >
+        {renderCitedText(content, sources, onSourceClick)}
+      </div>
+      {copyTools}
     </div>
   );
 }
