@@ -6,6 +6,8 @@ import {
   DOCUMENT_TEXT_SIZE_DEFAULT,
   DOCUMENT_TEXT_SIZE_MAX,
   DOCUMENT_TEXT_SIZE_MIN,
+  normalizePdfPageNumber,
+  parsePdfPageNumber,
   PDF_ZOOM_MAX,
   PDF_ZOOM_MIN,
 } from "./documentReaderSettings";
@@ -29,5 +31,24 @@ describe("document reader display settings", () => {
       .toBe("blob:document#page=4&zoom=125");
     expect(buildDocumentPdfSource("blob:document", null, 100))
       .toBe("blob:document#page=1&zoom=100");
+  });
+
+  it("normalizes citation page numbers to a valid one-based page", () => {
+    expect(normalizePdfPageNumber(4)).toBe(4);
+    expect(normalizePdfPageNumber(null)).toBe(1);
+    expect(normalizePdfPageNumber(0)).toBe(1);
+    expect(normalizePdfPageNumber(-2)).toBe(1);
+    expect(normalizePdfPageNumber(Number.POSITIVE_INFINITY)).toBe(1);
+  });
+
+  it("accepts only positive whole PDF page numbers", () => {
+    expect(parsePdfPageNumber("12")).toBe(12);
+    expect(parsePdfPageNumber(" 2.0 ")).toBe(2);
+    expect(parsePdfPageNumber("")).toBeNull();
+    expect(parsePdfPageNumber("0")).toBeNull();
+    expect(parsePdfPageNumber("-1")).toBeNull();
+    expect(parsePdfPageNumber("1.5")).toBeNull();
+    expect(parsePdfPageNumber("1e3")).toBeNull();
+    expect(parsePdfPageNumber("9007199254740992")).toBeNull();
   });
 });

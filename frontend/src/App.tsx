@@ -89,6 +89,8 @@ import {
   DOCUMENT_TEXT_SIZE_DEFAULT,
   DOCUMENT_TEXT_SIZE_MAX,
   DOCUMENT_TEXT_SIZE_MIN,
+  normalizePdfPageNumber,
+  parsePdfPageNumber,
   PDF_ZOOM_MAX,
   PDF_ZOOM_MIN,
 } from "./documentReaderSettings";
@@ -6593,6 +6595,11 @@ function DocumentPdfPreview({
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [zoom, setZoom] = useState(100);
+  const [pdfPageNumber, setPdfPageNumber] = useState(() => normalizePdfPageNumber(pageNumber));
+  const [pageNumberInput, setPageNumberInput] = useState(() => String(normalizePdfPageNumber(pageNumber)));
+  const [pageNumberError, setPageNumberError] = useState("");
+  const pageNumberInputId = useId();
+  const pageNumberErrorId = useId();
 
   useEffect(() => {
     let active = true;
@@ -6614,9 +6621,33 @@ function DocumentPdfPreview({
     };
   }, [documentId]);
 
+  useEffect(() => {
+    const initialPage = normalizePdfPageNumber(pageNumber);
+    setPdfPageNumber(initialPage);
+    setPageNumberInput(String(initialPage));
+    setPageNumberError("");
+  }, [documentId, pageNumber]);
+
+  function navigateToPdfPage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const requestedPage = parsePdfPageNumber(pageNumberInput);
+    if (requestedPage === null) {
+      setPageNumberError("Enter a whole page number greater than 0.");
+      return;
+    }
+
+    setPdfPageNumber(requestedPage);
+    setPageNumberInput(String(requestedPage));
+    setPageNumberError("");
+  }
+
   return (
     <details className="citation-pdf-preview" open={pageNumber !== null}>
-      <summary>{pageNumber ? `Original PDF · page ${pageNumber}` : "View original PDF"}</summary>
+      <summary>
+        {pageNumber !== null || pdfPageNumber !== 1
+          ? `Original PDF · page ${pdfPageNumber}`
+          : "View original PDF"}
+      </summary>
       {error && <p className="inline-error">{error}</p>}
       {!error && !pdfUrl && <p className="muted compact">Loading original PDF…</p>}
       {pdfUrl && (
@@ -6652,9 +6683,38 @@ function DocumentPdfPreview({
               Reset
             </button>
           </div>
+          <form
+            className="document-pdf-page-controls"
+            aria-label="PDF page navigation"
+            noValidate
+            onSubmit={navigateToPdfPage}
+          >
+            <label htmlFor={pageNumberInputId}>Page number</label>
+            <input
+              id={pageNumberInputId}
+              type="number"
+              min={1}
+              step={1}
+              value={pageNumberInput}
+              aria-invalid={pageNumberError ? "true" : undefined}
+              aria-describedby={pageNumberError ? pageNumberErrorId : undefined}
+              onChange={(event) => {
+                setPageNumberInput(event.target.value);
+                setPageNumberError("");
+              }}
+            />
+            <button className="button secondary small-button" type="submit" aria-label="Go to PDF page">
+              Go
+            </button>
+            {pageNumberError && (
+              <p className="document-pdf-page-error" id={pageNumberErrorId} role="alert">
+                {pageNumberError}
+              </p>
+            )}
+          </form>
           <iframe
             title="Original research document"
-            src={buildDocumentPdfSource(pdfUrl, pageNumber, zoom)}
+            src={buildDocumentPdfSource(pdfUrl, pdfPageNumber, zoom)}
           />
         </>
       )}

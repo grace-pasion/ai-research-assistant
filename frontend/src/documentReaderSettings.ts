@@ -25,10 +25,24 @@ export function adjustDocumentTextSize(current: number, direction: -1 | 1): numb
   );
 }
 
+export function normalizePdfPageNumber(pageNumber: number | null): number {
+  return pageNumber !== null && Number.isSafeInteger(pageNumber) && pageNumber > 0
+    ? pageNumber
+    : 1;
+}
+
+export function parsePdfPageNumber(value: string): number | null {
+  const trimmed = value.trim();
+  if (!/^\d+(?:\.0+)?$/.test(trimmed)) return null;
+
+  const pageNumber = Number(trimmed);
+  return Number.isSafeInteger(pageNumber) && pageNumber > 0 ? pageNumber : null;
+}
+
 export function buildDocumentPdfSource(
   pdfUrl: string,
   pageNumber: number | null,
   zoom: number,
 ): string {
-  return `${pdfUrl}#page=${pageNumber ?? 1}&zoom=${zoom}`;
+  return `${pdfUrl}#page=${normalizePdfPageNumber(pageNumber)}&zoom=${zoom}`;
 }
