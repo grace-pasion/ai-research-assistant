@@ -483,6 +483,10 @@ h1, h2, h3, p { margin-top: 0; }
 .paper-card-compact .doi-line { display: none; }
 .paper-abstract-toggle { background: none; border: 0; color: #3d7054; cursor: pointer; font: inherit; font-weight: 600; padding: 0; text-decoration: underline; }
 .paper-abstract-toggle:focus-visible { outline: 2px solid #63816b; outline-offset: 2px; }
+.paper-screening-summary { border-left: 2px solid #dfe8df; color: #657167; display: grid; font-size: 9px; gap: 3px; line-height: 1.45; margin: 7px 0 0; padding-left: 8px; }
+.paper-screening-summary > div { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 0 6px; }
+.paper-screening-summary dt { color: #536258; font-weight: 600; }
+.paper-screening-summary dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .paper-screening-details > summary { color: #3d7054; cursor: pointer; font-size: 9px; font-weight: 600; }
 .paper-card:not(.paper-card-compact) .paper-screening-details > summary { display: none; }
 .paper-card-compact .paper-screening-details { margin-top: 5px; }

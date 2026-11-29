@@ -6,6 +6,7 @@ import {
   hasScreeningDisagreement,
   matchesProjectAdjudication,
   screeningFilterLabels,
+  screeningStatusLabel,
 } from "./literatureScreening";
 import type { Paper, PaperScreeningDecision } from "./types";
 
@@ -74,6 +75,15 @@ describe("literature screening filters and sorting", () => {
       metadataKey: "",
       metadataValue: "",
     })).toEqual(["Publication year: Unavailable"]);
+  });
+
+  it("uses the same readable decision labels for cards and filters", () => {
+    expect([
+      screeningStatusLabel("unread"),
+      screeningStatusLabel("undecided"),
+      screeningStatusLabel("include"),
+      screeningStatusLabel("exclude"),
+    ]).toEqual(["Unread", "Undecided", "Included", "Excluded"]);
   });
 
   it("filters by decision and searches paper metadata", () => {

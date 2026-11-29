@@ -9,6 +9,15 @@ export type ScreeningStatusFilter = Paper["screening_status"] | "all";
 export type ScreeningSort = "saved" | "title" | "year_desc" | "year_asc";
 export type ScreeningYearFilter = number | "all" | "unknown";
 
+export function screeningStatusLabel(status: Paper["screening_status"]): string {
+  return {
+    unread: "Unread",
+    undecided: "Undecided",
+    include: "Included",
+    exclude: "Excluded",
+  }[status];
+}
+
 export type ProjectAdjudicationSnapshot = Pick<
   Paper,
   "screening_status" | "screening_note" | "screening_exclusion_reason"
@@ -43,13 +52,7 @@ export function screeningFilterLabels(
 ): string[] {
   const labels: string[] = [];
   if (status !== "all") {
-    const decisionLabel = {
-      unread: "Unread",
-      undecided: "Undecided",
-      include: "Included",
-      exclude: "Excluded",
-    }[status];
-    labels.push(`Decision: ${decisionLabel}`);
+    labels.push(`Decision: ${screeningStatusLabel(status)}`);
   }
   if (query.trim()) labels.push(`Search: ${query.trim()}`);
   if (year !== "all") {

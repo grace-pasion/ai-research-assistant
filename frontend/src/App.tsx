@@ -116,6 +116,7 @@ import {
   hasScreeningDisagreement,
   matchesProjectAdjudication,
   screeningFilterLabels,
+  screeningStatusLabel,
   SCREENING_EXCLUSION_REASONS,
   type ProjectAdjudicationSnapshot,
   type ScreeningSort,
@@ -7271,6 +7272,18 @@ export function PaperCard({
           </p>
         )}
         {paper.doi && <p className="doi-line">DOI: {paper.doi.replace(/^https?:\/\/doi\.org\//, "")}</p>}
+        {saved && (
+          <dl className="paper-screening-summary" aria-label="Project screening decision and note">
+            <div>
+              <dt>Project decision</dt>
+              <dd>{screeningStatusLabel(paper.screening_status)}</dd>
+            </div>
+            <div>
+              <dt>Adjudication note</dt>
+              <dd>{paper.screening_note.trim() || "No note recorded"}</dd>
+            </div>
+          </dl>
+        )}
         {saved && (
           <details className="screening-review-workspace paper-screening-details" open={!compact}>
             <summary>Screening and reviewer details</summary>

@@ -112,6 +112,40 @@ describe("PaperCard compact view", () => {
     expect(markup).not.toContain("paper-abstract-preview-compact");
   });
 
+  it("shows the project decision and adjudication note together on saved cards", () => {
+    const markup = renderToStaticMarkup(
+      <PaperCard
+        paper={{
+          ...paper,
+          screening_status: "exclude",
+          screening_note: "Population criteria not met",
+        }}
+        saved
+        compact
+        canEditProject={false}
+        canCommentOnProject={false}
+      />,
+    );
+    const summary = markup.match(
+      /<dl class="paper-screening-summary" aria-label="Project screening decision and note">[\s\S]*?<\/dl>/,
+    )?.[0];
+
+    expect(summary).toContain("<dd>Excluded</dd>");
+    expect(summary).toContain("<dd>Population criteria not met</dd>");
+  });
+
+  it("shows an explicit empty-note value and omits the summary for unsaved papers", () => {
+    const savedMarkup = renderToStaticMarkup(
+      <PaperCard paper={paper} saved compact canEditProject={false} canCommentOnProject={false} />,
+    );
+    const unsavedMarkup = renderToStaticMarkup(
+      <PaperCard paper={paper} compact canEditProject={false} canCommentOnProject={false} />,
+    );
+
+    expect(savedMarkup).toContain("<dd>No note recorded</dd>");
+    expect(unsavedMarkup).not.toContain("paper-screening-summary");
+  });
+
   it("offers project-scoped pin controls only when pinning is available", () => {
     const pin = async () => undefined;
     const unpinnedMarkup = renderToStaticMarkup(
