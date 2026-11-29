@@ -35,7 +35,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { Fragment, type FormEvent, type ReactNode, type TextareaHTMLAttributes, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type TextareaHTMLAttributes, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, downloadFile, fetchPdfObjectUrl, getToken, jsonBody, setToken } from "./api";
 import { allAssistantSources, withoutAssistantSource, type AssistantSourceSelection } from "./assistantSources";
 import {
@@ -77,6 +77,7 @@ import { PendingDocumentPreview } from "./PendingDocumentPreview";
 import { SourceSummaryDialog } from "./SourceSummaryDialog";
 import { getUploadFileType } from "./documentFileDrop";
 import { selectedTextWithin } from "./documentSelection";
+import { findDocumentTextMatches, moveTextMatchIndex } from "./documentTextSearch";
 import {
   adjustDocumentTextSize,
   adjustPdfZoom,
@@ -7685,6 +7686,8 @@ function AnnotationEditor({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editNote, setEditNote] = useState("");
   const [readerTextSize, setReaderTextSize] = useState(DOCUMENT_TEXT_SIZE_DEFAULT);
+  const [documentFindQuery, setDocumentFindQuery] = useState("");
+  const [documentFindMatchIndex, setDocumentFindMatchIndex] = useState(0);
   const [collaborators, setCollaborators] = useState<ProjectCollaborator[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -7696,6 +7699,16 @@ function AnnotationEditor({
   const sourceRef = useRef<HTMLDivElement>(null);
   const citationHighlightRef = useRef<HTMLElement>(null);
   const focusedPassageRef = useRef<HTMLElement>(null);
+  const documentFindInputId = useId();
+  const documentFindMatchRef = useRef<HTMLElement>(null);
+  const documentFindMatches = useMemo(
+    () => findDocumentTextMatches(text, documentFindQuery),
+    [text, documentFindQuery],
+  );
+  const activeDocumentFindMatchIndex = documentFindMatches.length
+    ? documentFindMatchIndex % documentFindMatches.length
+    : 0;
+  const activeDocumentFindMatch = documentFindMatches[activeDocumentFindMatchIndex] ?? null;
 
   useEffect(() => {
     let active = true;
@@ -7755,6 +7768,11 @@ function AnnotationEditor({
   }, [focusRange?.start, focusRange?.end, loading]);
 
   useEffect(() => {
+    if (loading || !activeDocumentFindMatch) return;
+    documentFindMatchRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [activeDocumentFindMatch?.start, activeDocumentFindMatch?.end, loading]);
+
+  useEffect(() => {
     if (busy || editingId) return;
     let active = true;
     const timer = window.setInterval(() => {
@@ -7779,6 +7797,19 @@ function AnnotationEditor({
     const quote = selectedTextWithin(container, selected);
     if (!quote) return null;
     return { quote, range: selected.getRangeAt(0) };
+  }
+
+  function moveDocumentFindMatch(direction: -1 | 1) {
+    if (!documentFindMatches.length) return;
+    setDocumentFindMatchIndex((current) =>
+      moveTextMatchIndex(current, direction, documentFindMatches.length),
+    );
+  }
+
+  function handleDocumentFindKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
+    if (event.key !== "Enter" || !documentFindMatches.length) return;
+    event.preventDefault();
+    moveDocumentFindMatch(event.shiftKey ? -1 : 1);
   }
 
   function captureSelection() {
@@ -7918,6 +7949,10 @@ function AnnotationEditor({
     boundaries.add(focusRange.start);
     boundaries.add(focusRange.end);
   }
+  if (activeDocumentFindMatch) {
+    boundaries.add(activeDocumentFindMatch.start);
+    boundaries.add(activeDocumentFindMatch.end);
+  }
   const orderedBoundaries = [...boundaries].sort((left, right) => left - right);
   orderedBoundaries.slice(0, -1).forEach((start, index) => {
     const end = orderedBoundaries[index + 1];
@@ -7925,8 +7960,13 @@ function AnnotationEditor({
     const annotation = highlightRanges.find((range) => range.start <= start && end <= range.end);
     const isCitation = Boolean(citationRange && citationRange.start <= start && end <= citationRange.end);
     const isFocusedPassage = Boolean(focusRange && focusRange.start <= start && end <= focusRange.end);
+    const isDocumentFindMatch = Boolean(
+      activeDocumentFindMatch
+      && activeDocumentFindMatch.start <= start
+      && end <= activeDocumentFindMatch.end,
+    );
     const content = sourceCharacters.slice(start, end).join("");
-    if (!annotation && !isCitation && !isFocusedPassage) {
+    if (!annotation && !isCitation && !isFocusedPassage && !isDocumentFindMatch) {
       sourceParts.push(content);
       return;
     }
@@ -7936,8 +7976,11 @@ function AnnotationEditor({
         className={[
           isCitation ? "citation-passage" : "",
           isFocusedPassage ? "note-source-passage" : "",
+          isDocumentFindMatch ? "document-find-match" : "",
         ].filter(Boolean).join(" ")}
-        ref={isCitation
+        ref={isDocumentFindMatch && start === activeDocumentFindMatch?.start
+          ? documentFindMatchRef
+          : isCitation
           ? citationHighlightRef
           : isFocusedPassage && start === focusRange?.start
             ? focusedPassageRef
@@ -7986,9 +8029,53 @@ function AnnotationEditor({
       {error && <p className="inline-error" role="alert">{error}</p>}
       {loading ? <p className="muted compact">Loading source and annotations…</p> : (
         <>
+          {sourcePath && text && (
+            <div className="document-find-controls" role="search" aria-label="Find in document">
+              <label htmlFor={documentFindInputId}>Find in document</label>
+              <input
+                id={documentFindInputId}
+                type="search"
+                value={documentFindQuery}
+                onChange={(event) => {
+                  setDocumentFindQuery(event.target.value);
+                  setDocumentFindMatchIndex(0);
+                }}
+                onKeyDown={handleDocumentFindKeyDown}
+                placeholder="Word or phrase"
+                maxLength={200}
+                autoComplete="off"
+              />
+              <output aria-live="polite" aria-atomic="true">
+                {documentFindQuery.trim()
+                  ? documentFindMatches.length
+                    ? `${activeDocumentFindMatchIndex + 1} of ${documentFindMatches.length} match${documentFindMatches.length === 1 ? "" : "es"}`
+                    : "No matches"
+                  : "Find a word or phrase"}
+              </output>
+              <button
+                className="button secondary small-button"
+                type="button"
+                aria-label="Previous match"
+                disabled={!documentFindMatches.length}
+                onClick={() => moveDocumentFindMatch(-1)}
+              >
+                Previous
+              </button>
+              <button
+                className="button secondary small-button"
+                type="button"
+                aria-label="Next match"
+                disabled={!documentFindMatches.length}
+                onClick={() => moveDocumentFindMatch(1)}
+              >
+                Next
+              </button>
+            </div>
+          )}
           {text ? (
             <div
               className="annotation-source"
+              id={`document-source-${documentFindInputId}`}
               ref={sourceRef}
               onMouseUp={() => setCopyFeedback(null)}
               style={sourcePath ? { fontSize: `${readerTextSize}px` } : undefined}
