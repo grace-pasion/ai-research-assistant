@@ -41,6 +41,7 @@ from app.schemas import (
     DocumentResponse,
     PaperResponse,
     PaperImportResponse,
+    SelectedPaperExportRequest,
     PaperScreeningResponse,
     PaperScreeningBulkResponse,
     PaperScreeningBulkUpdate,
@@ -324,6 +325,34 @@ def export_reference_file(
     user: User = Depends(get_current_user),
 ):
     papers = list_saved_papers(project_id, db, literature_db, user)
+    return _reference_export_response(papers, format, "references")
+
+
+@router.post("/export-selected")
+def export_selected_reference_file(
+    project_id: uuid.UUID,
+    payload: SelectedPaperExportRequest,
+    db: Session = Depends(get_db),
+    literature_db: Session = Depends(get_literature_db),
+    user: User = Depends(get_current_user),
+):
+    papers = list_saved_papers(project_id, db, literature_db, user)
+    papers_by_id = {paper.paper_id: paper for paper in papers}
+    unavailable_ids = [paper_id for paper_id in payload.paper_ids if paper_id not in papers_by_id]
+    if unavailable_ids:
+        raise HTTPException(
+            status_code=404,
+            detail="One or more selected papers are not saved in this project.",
+        )
+    selected_papers = [papers_by_id[paper_id] for paper_id in payload.paper_ids]
+    return _reference_export_response(selected_papers, payload.format, "selected-references")
+
+
+def _reference_export_response(
+    papers: list[PaperResponse],
+    format: Literal["ris", "bibtex"],
+    filename_prefix: str,
+) -> Response:
     references = [
         Reference(
             title=paper.title,
@@ -337,7 +366,7 @@ def export_reference_file(
         )
         for paper in papers
     ]
-    filename = "references.ris" if format == "ris" else "references.bib"
+    filename = f"{filename_prefix}.ris" if format == "ris" else f"{filename_prefix}.bib"
     media_type = (
         "application/x-research-info-systems" if format == "ris" else "application/x-bibtex"
     )

@@ -1,5 +1,6 @@
 import asyncio
 from io import BytesIO
+import uuid
 
 import pytest
 from fastapi import HTTPException, UploadFile
@@ -8,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     Author,
+    Document,
+    DocumentPaper,
     Paper,
     PaperAuthor,
     PaperScreeningAssignment,
@@ -21,8 +24,12 @@ from app.models import (
     User,
     UserActivity,
 )
-from app.routers.papers import export_reference_file, import_reference_file
-from app.schemas import PaperImportResponse
+from app.routers.papers import (
+    export_reference_file,
+    export_selected_reference_file,
+    import_reference_file,
+)
+from app.schemas import PaperImportResponse, SelectedPaperExportRequest
 from app.services.bibliography import (
     Reference,
     format_references,
@@ -41,6 +48,8 @@ def bibliography_databases(tmp_path):
         User,
         TeamWorkspace,
         ResearchProject,
+        Document,
+        DocumentPaper,
         ProjectInvitation,
         ProjectPaper,
         PaperScreeningAssignment,
@@ -239,6 +248,71 @@ def test_import_and_export_routes_validate_response_and_emit_ris(bibliography_da
     assert PaperImportResponse.model_validate(bibtex_import).added_count == 1
     assert exported_bibtex.media_type == "application/x-bibtex; charset=utf-8"
     assert "BibTeX route paper" in exported_bibtex.body.decode()
+
+
+def test_selected_reference_export_contains_only_project_selections(bibliography_databases):
+    db, literature_db, user, project = bibliography_databases
+    save_references_to_project(
+        db,
+        literature_db,
+        project.project_id,
+        [
+            Reference(title="Selected reference", authors=("Ada Doe",), year=2024),
+            Reference(title="Unselected reference", authors=("Grace Roe",), year=2023),
+        ],
+    )
+    selected_paper = literature_db.scalar(
+        select(Paper).where(Paper.title == "Selected reference")
+    )
+    assert selected_paper is not None
+
+    exported = export_selected_reference_file(
+        project.project_id,
+        SelectedPaperExportRequest(paper_ids=[selected_paper.paper_id], format="ris"),
+        db,
+        literature_db,
+        user,
+    )
+
+    assert exported.headers["content-disposition"] == (
+        'attachment; filename="selected-references.ris"'
+    )
+    assert "TI  - Selected reference" in exported.body.decode()
+    assert "Unselected reference" not in exported.body.decode()
+
+    exported_bibtex = export_selected_reference_file(
+        project.project_id,
+        SelectedPaperExportRequest(paper_ids=[selected_paper.paper_id], format="bibtex"),
+        db,
+        literature_db,
+        user,
+    )
+    assert exported_bibtex.headers["content-disposition"] == (
+        'attachment; filename="selected-references.bib"'
+    )
+    assert "Selected reference" in exported_bibtex.body.decode()
+    assert "Unselected reference" not in exported_bibtex.body.decode()
+
+
+def test_selected_reference_export_rejects_non_project_papers_and_invalid_selections(
+    bibliography_databases,
+):
+    db, literature_db, user, project = bibliography_databases
+    with pytest.raises(HTTPException) as unavailable:
+        export_selected_reference_file(
+            project.project_id,
+            SelectedPaperExportRequest(paper_ids=[uuid.uuid4()]),
+            db,
+            literature_db,
+            user,
+        )
+    assert unavailable.value.status_code == 404
+
+    paper_id = uuid.uuid4()
+    with pytest.raises(ValueError, match="must not contain duplicates"):
+        SelectedPaperExportRequest(paper_ids=[paper_id, paper_id])
+    with pytest.raises(ValueError):
+        SelectedPaperExportRequest(paper_ids=[])
 
 
 def test_import_route_rejects_unsupported_extensions_and_unowned_projects(

@@ -2683,6 +2683,32 @@ function App() {
     }
   }
 
+  async function exportSelectedReferences(format: "ris" | "bibtex") {
+    const selectedPapers = papers.filter((paper) => selectedPaperIds.has(paper.paper_id));
+    if (!project || projectDataLoadedId !== project.project_id || !selectedPapers.length || referenceBusy) {
+      return;
+    }
+    setReferenceBusy(true);
+    setError("");
+    try {
+      await downloadFile(
+        `/api/projects/${project.project_id}/papers/export-selected`,
+        format === "ris" ? "selected-references.ris" : "selected-references.bib",
+        {
+          method: "POST",
+          body: jsonBody({
+            paper_ids: selectedPapers.map((paper) => paper.paper_id),
+            format,
+          }),
+        },
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not export selected references.");
+    } finally {
+      setReferenceBusy(false);
+    }
+  }
+
   async function exportResearchBrief(message: Message) {
     if (!project || !conversation || briefExportingMessageId) return;
     setBriefExportingMessageId(message.message_id);
@@ -5515,7 +5541,7 @@ function App() {
                           <button
                             className="button secondary small-button"
                             onClick={toggleVisiblePaperSelection}
-                            disabled={!canEditProject || !visibleScreeningPapers.length}
+                            disabled={!visibleScreeningPapers.length}
                           >
                             {allVisibleScreeningPapersSelected ? "Deselect visible" : "Select visible"}
                           </button>
@@ -5538,67 +5564,85 @@ function App() {
                         {selectedScreeningCount > 0 && (
                           <div className="bulk-screening-actions">
                             <span>{selectedScreeningCount} selected</span>
-                            <label>
-                              Set project adjudication to
-                              <select
-                                value={bulkScreeningStatus}
-                                onChange={(event) =>
-                                  setBulkScreeningStatus(event.target.value as Paper["screening_status"])
-                                }
-                                disabled={!canEditProject}
-                              >
-                                <option value="unread">Unread</option>
-                                <option value="undecided">Undecided</option>
-                                <option value="include">Include</option>
-                                <option value="exclude">Exclude</option>
-                              </select>
-                            </label>
-                            {bulkScreeningStatus === "exclude" && (
-                              <>
-                                <label>
-                                  Exclusion reason
-                                  <select
-                                    value={bulkExclusionReason}
-                                    onChange={(event) =>
-                                      setBulkExclusionReason(event.target.value as ScreeningExclusionReason | "")
-                                    }
-                                    disabled={!canEditProject || screeningBusy}
-                                  >
-                                    <option value="">Choose a reason</option>
-                                    {SCREENING_EXCLUSION_REASONS.map((reason) => (
-                                      <option key={reason.value} value={reason.value}>{reason.label}</option>
-                                    ))}
-                                  </select>
-                                </label>
-                                {bulkExclusionReason === "other" && (
-                                  <label>
-                                    Explain “Other”
-                                    <input
-                                      value={bulkScreeningNote}
-                                      onChange={(event) => setBulkScreeningNote(event.target.value)}
-                                      maxLength={500}
-                                      placeholder="Required for Other"
-                                      disabled={!canEditProject || screeningBusy}
-                                    />
-                                  </label>
-                                )}
-                              </>
-                            )}
                             <button
-                              className="button primary small-button"
-                              onClick={() => void bulkUpdatePaperScreening()}
-                              disabled={!canEditProject || screeningBusy ||
-                                bulkScreeningStatus === "exclude" && !bulkExclusionReason ||
-                                bulkScreeningStatus === "exclude" && bulkExclusionReason === "other" &&
-                                !bulkScreeningNote.trim()
-                              }
+                              className="button secondary small-button"
+                              onClick={() => void exportSelectedReferences("ris")}
+                              disabled={referenceBusy}
                             >
-                              {screeningBusy ? "Applying…" : "Apply to selected"}
+                              <Download size={14} /> Export selected RIS
                             </button>
                             <button
                               className="button secondary small-button"
+                              onClick={() => void exportSelectedReferences("bibtex")}
+                              disabled={referenceBusy}
+                            >
+                              <Download size={14} /> Export selected BibTeX
+                            </button>
+                            {canEditProject && (
+                              <>
+                                <label>
+                                  Set project adjudication to
+                                  <select
+                                    value={bulkScreeningStatus}
+                                    onChange={(event) =>
+                                      setBulkScreeningStatus(event.target.value as Paper["screening_status"])
+                                    }
+                                    disabled={screeningBusy}
+                                  >
+                                    <option value="unread">Unread</option>
+                                    <option value="undecided">Undecided</option>
+                                    <option value="include">Include</option>
+                                    <option value="exclude">Exclude</option>
+                                  </select>
+                                </label>
+                                {bulkScreeningStatus === "exclude" && (
+                                  <>
+                                  <label>
+                                    Exclusion reason
+                                    <select
+                                      value={bulkExclusionReason}
+                                      onChange={(event) =>
+                                        setBulkExclusionReason(event.target.value as ScreeningExclusionReason | "")
+                                      }
+                                      disabled={screeningBusy}
+                                    >
+                                      <option value="">Choose a reason</option>
+                                      {SCREENING_EXCLUSION_REASONS.map((reason) => (
+                                        <option key={reason.value} value={reason.value}>{reason.label}</option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                    {bulkExclusionReason === "other" && (
+                                      <label>
+                                        Explain “Other”
+                                        <input
+                                          value={bulkScreeningNote}
+                                          onChange={(event) => setBulkScreeningNote(event.target.value)}
+                                          maxLength={500}
+                                          placeholder="Required for Other"
+                                          disabled={screeningBusy}
+                                        />
+                                      </label>
+                                    )}
+                                  </>
+                                )}
+                                <button
+                                  className="button primary small-button"
+                                  onClick={() => void bulkUpdatePaperScreening()}
+                                  disabled={screeningBusy ||
+                                    bulkScreeningStatus === "exclude" && !bulkExclusionReason ||
+                                    bulkScreeningStatus === "exclude" && bulkExclusionReason === "other" &&
+                                    !bulkScreeningNote.trim()
+                                  }
+                                >
+                                  {screeningBusy ? "Applying…" : "Apply to selected"}
+                                </button>
+                              </>
+                            )}
+                            <button
+                              className="button secondary small-button"
                               onClick={() => setSelectedPaperIds(new Set())}
-                              disabled={screeningBusy}
+                              disabled={referenceBusy || screeningBusy}
                             >
                               Clear selection
                             </button>
@@ -5617,9 +5661,9 @@ function App() {
                           canEditProject={canEditProject}
                           canCommentOnProject={canCommentOnProject}
                           selected={selectedPaperIds.has(paper.paper_id)}
-                          onSelectionChange={canEditProject
-                            ? (selected) => togglePaperSelection(paper.paper_id, selected)
-                            : undefined}
+                          onSelectionChange={(selected) =>
+                            togglePaperSelection(paper.paper_id, selected)
+                          }
                           onScreeningChange={canEditProject
                             ? (status, note, reason, action) =>
                               updatePaperScreening(paper, status, note, reason, action)
@@ -7171,7 +7215,9 @@ export function PaperCard({
             type="checkbox"
             checked={selected}
             onChange={(event) => onSelectionChange(event.target.checked)}
-            aria-label={`Select ${paper.title} for bulk screening`}
+            aria-label={canEditProject
+              ? `Select ${paper.title} for export and bulk screening`
+              : `Select ${paper.title} for export`}
           />
         </label>
       )}

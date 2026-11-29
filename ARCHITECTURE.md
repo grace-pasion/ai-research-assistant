@@ -133,7 +133,7 @@ After a successful per-paper project adjudication, the editor can undo it. Undo 
 
 ### Import and export bibliographies
 
-1. The user imports a UTF-8 RIS or BibTeX file, with a 5 MB and 1,000-entry limit, or exports all papers saved in the current project as RIS or BibTeX.
+1. The user imports a UTF-8 RIS or BibTeX file, with a 5 MB and 1,000-entry limit, or exports all papers saved in the current project as RIS or BibTeX. From Literature, users can also select individual or currently filtered papers and export only those references in either format.
 2. The API parses common title, author, year, venue, DOI, abstract, and URL fields. Imported URLs are restricted to HTTP(S), and malformed files are rejected before any paper records are written.
 3. DOI values are normalized across bare and DOI-resolver URL forms. A matching literature record is reused and added to the project; if that DOI is already saved there, the import reports it as a duplicate and skips it. Records without DOIs are imported as distinct references.
 4. Reference metadata is stored in the shared literature database and project membership in the research database. The import response reports how many entries were added and skipped; export includes the current project's saved references only.
@@ -387,6 +387,7 @@ Routes require a bearer token except health, registration, and login routes. The
 | `POST` | `/api/projects/{project_id}/papers/saved-searches/check-alerts` | Check up to ten due alerts for the selected project; due time is six hours. |
 | `POST` | `/api/projects/{project_id}/papers/import` | Import RIS or BibTeX references with DOI-based duplicate detection. |
 | `GET` | `/api/projects/{project_id}/papers/export?format=...` | Download saved project references as RIS or BibTeX. |
+| `POST` | `/api/projects/{project_id}/papers/export-selected` | Download selected saved project references as RIS or BibTeX; rejects paper IDs not saved in the project. |
 | `GET`, `PUT` | `/api/projects/{project_id}/papers/review` | Read the shared review question/protocol and screening counts; updating requires edit access and a current timestamp. |
 | `GET` | `/api/projects/{project_id}/papers/review/export` | Download the review question, protocol, decision counts, and per-paper screening decisions as CSV. |
 | `GET` | `/api/projects/{project_id}/papers/screening/export` | Download saved-paper metadata and screening decisions as CSV. |

@@ -1110,6 +1110,18 @@ class PaperImportResponse(BaseModel):
     results: list[PaperImportResult]
 
 
+class SelectedPaperExportRequest(BaseModel):
+    paper_ids: list[uuid.UUID] = Field(min_length=1)
+    format: Literal["ris", "bibtex"] = "ris"
+
+    @field_validator("paper_ids")
+    @classmethod
+    def reject_duplicate_papers(cls, value: list[uuid.UUID]) -> list[uuid.UUID]:
+        if len(value) != len(set(value)):
+            raise ValueError("Selected paper IDs must not contain duplicates.")
+        return value
+
+
 class AssistantSourceSelection(BaseModel):
     document_ids: list[uuid.UUID] = Field(max_length=200)
     paper_ids: list[uuid.UUID] = Field(max_length=200)
