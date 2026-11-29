@@ -65,6 +65,7 @@ import {
   readRememberedPaperListSort as readStoredPaperListSort,
   rememberPaperListSort,
 } from "./paperListSortMemory";
+import { filterProjectsByName } from "./projectNavigation";
 import { confirmDestructiveAction } from "./destructiveConfirmation";
 import { ActiveFilterSummary } from "./ActiveFilterSummary";
 import { CrossProjectSearch } from "./CrossProjectSearch";
@@ -433,6 +434,7 @@ function App() {
   const [showTeamChannels, setShowTeamChannels] = useState(false);
   const [showAccountSettings, setShowAccountSettings] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
+  const [projectSearch, setProjectSearch] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
   const [searchText, setSearchText] = useState("");
   const [crossProjectSearchQuery, setCrossProjectSearchQuery] = useState("");
@@ -3385,6 +3387,7 @@ function App() {
     );
     if (!selectProject(nextProject, user?.user_id ?? null)) return;
     setSelectedTeamWorkspaceId(workspaceId);
+    setProjectSearch("");
     if (nextProject?.project_id !== project?.project_id || conversation) {
       assistantConversationRequestIdRef.current += 1;
       setDraft(null);
@@ -3396,6 +3399,10 @@ function App() {
   const visibleProjects = useMemo(
     () => projectsInWorkspace(projects, selectedTeamWorkspaceId, teamWorkspaces),
     [projects, selectedTeamWorkspaceId, teamWorkspaces],
+  );
+  const filteredProjects = useMemo(
+    () => filterProjectsByName(visibleProjects, projectSearch),
+    [visibleProjects, projectSearch],
   );
   const quickAccessState = quickAccess.userId === user?.user_id
     ? quickAccess.state
@@ -3577,10 +3584,31 @@ function App() {
         </button>
         <div className="sidebar-project-heading">
           <span className="sidebar-label">PROJECTS</span>
-          <span className="project-count">{visibleProjects.length}</span>
+          <span className="project-count">{filteredProjects.length}</span>
         </div>
-        <nav className="project-list" aria-label="Research projects">
-          {visibleProjects.map((item) => (
+        <div className="project-search">
+          <Search size={15} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Search projects"
+            aria-controls="research-project-list"
+            placeholder="Find a project..."
+            value={projectSearch}
+            onChange={(event) => setProjectSearch(event.currentTarget.value)}
+          />
+          {projectSearch && (
+            <button
+              type="button"
+              className="project-search-clear"
+              aria-label="Clear project search"
+              onClick={() => setProjectSearch("")}
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
+        <nav id="research-project-list" className="project-list" aria-label="Research projects">
+          {filteredProjects.map((item) => (
             <button
               className={`project-link ${project?.project_id === item.project_id ? "selected" : ""}`}
               key={item.project_id}
@@ -3598,6 +3626,7 @@ function App() {
                 }
                 setConversation(null);
                 setNotice("");
+                setProjectSearch("");
                 setMobileNavigationOpen(false);
               }}
             >
@@ -3606,6 +3635,12 @@ function App() {
             </button>
           ))}
           {!visibleProjects.length && <p className="sidebar-empty">No projects here yet.</p>}
+          {visibleProjects.length > 0 && filteredProjects.length === 0 && (
+            <div className="project-search-empty">
+              <p>No projects match “{projectSearch.trim()}”.</p>
+              <button type="button" onClick={() => setProjectSearch("")}>Clear search</button>
+            </div>
+          )}
         </nav>
         <section className="sidebar-quick-access" aria-label="Quick access">
           <div className="sidebar-project-heading">
