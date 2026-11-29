@@ -145,6 +145,7 @@ import {
   copyTextToClipboard,
   formatPaperCitation,
   formatPaperTitleAndCitation,
+  getMissingPaperCitationDetails,
   paperDoiForClipboard,
 } from "./paperCitation";
 import { preparePaperAbstract } from "./paperAbstract";
@@ -6961,6 +6962,7 @@ export function PaperCard({
   const assignmentSelectionChanged = currentAssignmentIds.length !== selectedAssignmentIds.length
     || currentAssignmentIds.some((userId, index) => userId !== selectedAssignmentIds[index]);
   const paperDoi = paperDoiForClipboard(paper);
+  const missingCitationDetails = getMissingPaperCitationDetails(paper);
   const paperAbstract = preparePaperAbstract(paper.abstract);
   const abstractId = useId();
 
@@ -7149,6 +7151,11 @@ export function PaperCard({
         <p className="paper-meta">
           {[paper.authors.slice(0, 4).map((author) => author.author_name).join(", "), paper.publication_year, paper.venue, paper.citation_count != null ? `${paper.citation_count.toLocaleString()} citations` : ""].filter(Boolean).join(" · ") || paper.api_provider}
         </p>
+        {missingCitationDetails.length > 0 && (
+          <p className="paper-citation-warning">
+            Citation details may be incomplete. Missing: {missingCitationDetails.join(", ")}.
+          </p>
+        )}
         {paperAbstract.text && (
           <p className="paper-abstract">
             <span

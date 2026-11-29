@@ -263,6 +263,7 @@ The verifier is another model call and can still make mistakes; evidence checkin
 
 - Search by topic, title, author, or DOI using OpenAlex or Crossref; OpenAI embeddings re-rank results semantically when configured.
 - Review returned bibliographic details and open an external paper link when supplied.
+- Paper cards gently identify missing title, author, publication year, venue, or DOI/link details; the notice does not block saving or copying citations.
 - Save papers to the current project, review the saved-paper list, and remove papers from it.
 - Add project-scoped tags and custom string key/value metadata to saved papers, then filter the list by decision, publication year, exact tag, or metadata field and partial value. Active filters appear above the saved-paper list; use **Clear filters** to reset them.
 - Generate and view an AI summary for a saved paper; imported full text is preferred, with the abstract used when no ready imported text is available. Summaries are shared within the project and reused until the source changes.

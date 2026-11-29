@@ -54,3 +54,21 @@ export function formatPaperCitation(paper: CitationPaper): string {
 export function formatPaperTitleAndCitation(paper: CitationPaper): string {
   return `Title: ${paper.title.trim()}\nCitation: ${formatPaperCitation(paper)}`;
 }
+
+export function getMissingPaperCitationDetails(paper: CitationPaper): string[] {
+  const missingDetails: string[] = [];
+  if (!paper.title.trim()) missingDetails.push("title");
+  if (!paper.authors.some((author) => author.author_name.trim())) missingDetails.push("authors");
+  if (
+    paper.publication_year === null
+    || !Number.isInteger(paper.publication_year)
+    || paper.publication_year < 1
+  ) {
+    missingDetails.push("publication year");
+  }
+  if (!paper.venue?.trim()) missingDetails.push("venue");
+  if (!paperDoiForClipboard(paper) && !paper.paper_url?.trim()) {
+    missingDetails.push("DOI or link");
+  }
+  return missingDetails;
+}

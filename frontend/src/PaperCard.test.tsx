@@ -37,6 +37,28 @@ describe("PaperCard compact view", () => {
     expect(markup).toContain("Copy title + citation</button>");
   });
 
+  it("gently identifies missing citation details without blocking paper actions", () => {
+    const incompleteMarkup = renderToStaticMarkup(
+      <PaperCard paper={paper} saved canEditProject canCommentOnProject />,
+    );
+    const completeMarkup = renderToStaticMarkup(
+      <PaperCard
+        paper={{
+          ...paper,
+          authors: [{ author_id: "author-1", author_name: "Jane Smith" }],
+        }}
+        saved
+        canEditProject
+        canCommentOnProject
+      />,
+    );
+
+    expect(incompleteMarkup).toContain("Citation details may be incomplete. Missing: authors.");
+    expect(incompleteMarkup).toContain("Copy citation</button>");
+    expect(incompleteMarkup).not.toContain('role="alert"');
+    expect(completeMarkup).not.toContain("paper-citation-warning");
+  });
+
   it("shows full-text availability only on saved paper cards", () => {
     const abstractOnlyMarkup = renderToStaticMarkup(
       <PaperCard paper={paper} saved canEditProject canCommentOnProject />,

@@ -3,6 +3,7 @@ import {
   copyTextToClipboard,
   formatPaperCitation,
   formatPaperTitleAndCitation,
+  getMissingPaperCitationDetails,
   paperDoiForClipboard,
 } from "./paperCitation";
 import type { Paper } from "./types";
@@ -100,6 +101,29 @@ describe("paper citation copying", () => {
 
     expect(paperDoiForClipboard(record)).toBe("10.5678/url-doi");
     expect(formatPaperCitation(record)).toContain("https://doi.org/10.5678/url-doi");
+  });
+
+  it("reports missing citation fields and accepts a paper URL as a locator", () => {
+    const record = paper({
+      title: " ",
+      authors: [{ author_id: "author-1", author_name: "  " }],
+      publication_year: 0,
+      venue: " ",
+      doi: null,
+      paper_url: "https://example.org/paper",
+    });
+
+    expect(getMissingPaperCitationDetails(record)).toEqual([
+      "title",
+      "authors",
+      "publication year",
+      "venue",
+    ]);
+    expect(getMissingPaperCitationDetails({ ...record, paper_url: " " })).toContain("DOI or link");
+  });
+
+  it("does not report missing details for a complete citation with a DOI", () => {
+    expect(getMissingPaperCitationDetails(paper())).toEqual([]);
   });
 
   it("writes the requested value to the clipboard", async () => {
