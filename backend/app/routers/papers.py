@@ -101,6 +101,7 @@ def _paper_response(
     screening_decisions: list[PaperScreeningDecisionResponse] | None = None,
     screening_assignments: list[PaperScreeningAssignmentResponse] | None = None,
     screening_disagreement: bool | None = None,
+    has_imported_full_text: bool = False,
     tags: list[str] | None = None,
     metadata: dict[str, str] | None = None,
     study_extraction: PaperStudyExtractionResponse | None = None,
@@ -125,6 +126,7 @@ def _paper_response(
         citation_count=paper.citation_count,
         authors=[{"author_id": row.author_id, "author_name": row.author_name} for row in relationships],
         saved=saved,
+        has_imported_full_text=has_imported_full_text,
         screening_status=screening_status,
         screening_note=screening_note,
         screening_exclusion_reason=screening_exclusion_reason,
@@ -160,6 +162,17 @@ def list_saved_papers(
     screening = {item.paper_id: item for item in saved}
     papers = literature_db.scalars(select(Paper).where(Paper.paper_id.in_(paper_ids))).all()
     papers_by_id = {paper.paper_id: paper for paper in papers}
+    full_text_paper_ids = set(
+        db.scalars(
+            select(DocumentPaper.paper_id)
+            .join(Document, Document.document_id == DocumentPaper.document_id)
+            .where(
+                Document.project_id == project_id,
+                DocumentPaper.paper_id.in_(paper_ids),
+                DocumentPaper.relationship_type == "full_text",
+            )
+        ).all()
+    )
     decision_rows = db.execute(
         select(PaperScreeningDecision, User.name)
         .join(User, User.user_id == PaperScreeningDecision.user_id)
@@ -227,6 +240,7 @@ def list_saved_papers(
             papers_by_id[paper_id],
             literature_db,
             saved=True,
+            has_imported_full_text=paper_id in full_text_paper_ids,
             screening_status=screening[paper_id].screening_status,
             screening_note=screening[paper_id].screening_note,
             screening_exclusion_reason=screening[paper_id].screening_exclusion_reason,

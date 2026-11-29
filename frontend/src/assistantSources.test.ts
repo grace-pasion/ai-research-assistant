@@ -31,6 +31,7 @@ const paper = (paper_id: string): Paper => ({
   citation_count: null,
   authors: [],
   saved: true,
+  has_imported_full_text: false,
   screening_status: "unread",
   screening_note: "",
   screening_exclusion_reason: null,

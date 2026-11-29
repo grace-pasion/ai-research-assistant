@@ -6860,6 +6860,13 @@ export function PaperCard({
           <span className="screening-disagreement" role="status">Reviewer disagreement</span>
         )}
         <h3>{paper.title}</h3>
+        {saved && (
+          <span
+            className={`paper-text-availability ${paper.has_imported_full_text ? "has-imported-full-text" : ""}`}
+          >
+            {paper.has_imported_full_text ? "Full text imported" : "Abstract only"}
+          </span>
+        )}
         <p className="paper-meta">
           {[paper.authors.slice(0, 4).map((author) => author.author_name).join(", "), paper.publication_year, paper.venue, paper.citation_count != null ? `${paper.citation_count.toLocaleString()} citations` : ""].filter(Boolean).join(" · ") || paper.api_provider}
         </p>

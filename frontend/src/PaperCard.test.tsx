@@ -16,6 +16,7 @@ const paper: Paper = {
   citation_count: 12,
   authors: [],
   saved: true,
+  has_imported_full_text: false,
   screening_status: "include",
   screening_note: "",
   screening_exclusion_reason: null,
@@ -27,6 +28,32 @@ const paper: Paper = {
 };
 
 describe("PaperCard compact view", () => {
+  it("shows full-text availability only on saved paper cards", () => {
+    const abstractOnlyMarkup = renderToStaticMarkup(
+      <PaperCard paper={paper} saved canEditProject canCommentOnProject />,
+    );
+    const importedMarkup = renderToStaticMarkup(
+      <PaperCard
+        paper={{ ...paper, has_imported_full_text: true }}
+        saved
+        canEditProject
+        canCommentOnProject
+      />,
+    );
+    const unsavedMarkup = renderToStaticMarkup(
+      <PaperCard
+        paper={{ ...paper, has_imported_full_text: true }}
+        canEditProject
+        canCommentOnProject
+      />,
+    );
+
+    expect(abstractOnlyMarkup).toContain("Abstract only");
+    expect(importedMarkup).toContain("Full text imported");
+    expect(unsavedMarkup).not.toContain("Full text imported");
+    expect(unsavedMarkup).not.toContain("Abstract only");
+  });
+
   it("keeps abstracts expandable and saved-paper screening details accessible", () => {
     const markup = renderToStaticMarkup(
       <PaperCard paper={paper} saved compact canEditProject canCommentOnProject />,

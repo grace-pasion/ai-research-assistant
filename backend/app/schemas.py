@@ -878,6 +878,7 @@ class PaperResponse(BaseModel):
     citation_count: int | None
     authors: list[PaperAuthorResponse] = Field(default_factory=list)
     saved: bool = False
+    has_imported_full_text: bool = False
     screening_status: Literal["unread", "undecided", "include", "exclude"] = "unread"
     screening_note: str = ""
     screening_exclusion_reason: ScreeningExclusionReason | None = None

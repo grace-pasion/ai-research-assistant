@@ -442,9 +442,12 @@ h1, h2, h3, p { margin-top: 0; }
 .paper-icon { flex-basis: 33px; height: 33px; }
 .paper-main { flex: 1; min-width: 0; }
 .paper-main h3 { color: #344139; font: 650 12px/1.45 var(--serif); margin: 0 0 5px; }
+.paper-text-availability { background: #f0f3f0; border-radius: 999px; color: #657167; display: inline-block; font-size: 9px; line-height: 1.4; margin: 0 0 6px; padding: 2px 6px; }
+.paper-text-availability.has-imported-full-text { background: #e9f4ed; color: #3d7054; }
 .paper-meta, .doi-line { color: #849087; font-size: 9px; line-height: 1.5; margin: 0 0 6px; }
 .paper-abstract { color: #707b73; font-size: 10px; line-height: 1.6; margin: 8px 0; }
 .paper-card-compact .paper-meta { margin-bottom: 3px; }
+.paper-card-compact .paper-text-availability { margin-bottom: 3px; }
 .paper-card-compact .paper-abstract { margin: 5px 0; }
 .paper-abstract-preview-compact { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .paper-card-compact .doi-line { display: none; }

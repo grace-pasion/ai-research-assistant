@@ -20,6 +20,7 @@ function paper(
     citation_count: null,
     authors: [],
     saved: true,
+    has_imported_full_text: false,
     screening_status: "unread",
     screening_note: "",
     screening_exclusion_reason: null,

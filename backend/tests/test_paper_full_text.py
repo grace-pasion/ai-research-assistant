@@ -7,9 +7,14 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from app.models import (
+    Author,
     Document,
     DocumentPaper,
     Paper,
+    PaperAuthor,
+    PaperScreeningAssignment,
+    PaperScreeningDecision,
+    PaperStudyExtraction,
     ProjectActivity,
     ProjectPaper,
     ResearchProject,
@@ -34,9 +39,14 @@ def paper_databases(tmp_path):
         ProjectPaper,
         Document,
         DocumentPaper,
+        PaperScreeningAssignment,
+        PaperScreeningDecision,
+        PaperStudyExtraction,
     ):
         model.__table__.create(research_engine)
     Paper.__table__.create(literature_engine)
+    Author.__table__.create(literature_engine)
+    PaperAuthor.__table__.create(literature_engine)
     with Session(research_engine) as research_db, Session(literature_engine) as literature_db:
         user = User(email="reader@example.com", name="Reader", password_hash="hashed")
         research_db.add(user)
@@ -104,6 +114,49 @@ def test_import_open_access_paper_creates_queryable_project_document(
         user,
     )
     assert duplicate.document_id == document.document_id
+
+
+def test_saved_paper_full_text_status_is_project_scoped(paper_databases):
+    db, literature_db, user, project, paper = paper_databases
+
+    def has_imported_full_text():
+        return papers_router.list_saved_papers(
+            project.project_id, db, literature_db, user
+        )[0].has_imported_full_text
+
+    assert has_imported_full_text() is False
+
+    other_project = ResearchProject(user_id=user.user_id, project_name="Other project")
+    db.add(other_project)
+    db.flush()
+
+    def add_linked_document(document_project_id, relationship_type, filename):
+        document = Document(
+            project_id=document_project_id,
+            filename=filename,
+            file_type="pdf",
+            storage_path=filename,
+            file_size=10,
+        )
+        db.add(document)
+        db.flush()
+        db.add(
+            DocumentPaper(
+                document_id=document.document_id,
+                paper_id=paper.paper_id,
+                relationship_type=relationship_type,
+            )
+        )
+        db.commit()
+
+    add_linked_document(other_project.project_id, "full_text", "other-full-text.pdf")
+    assert has_imported_full_text() is False
+
+    add_linked_document(project.project_id, "related", "related-document.pdf")
+    assert has_imported_full_text() is False
+
+    add_linked_document(project.project_id, "full_text", "project-full-text.pdf")
+    assert has_imported_full_text() is True
 
 
 def test_import_paper_without_open_access_pdf_suggests_upload_fallback(
