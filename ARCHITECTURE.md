@@ -14,6 +14,8 @@ The browser API client retries network-level failures for idempotent GET request
 
 Documents, Notes, saved-paper screening, and cross-project results display chips for their active filters. Cross-project summaries reflect the submitted query and filters for the displayed result set.
 
+The project breadcrumb shows the active project and section. Desktop navigation and the responsive project-section selector use the same labels.
+
 ## Architecture and hosting
 
 | Layer | Technology/service | Responsibility |

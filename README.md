@@ -6,6 +6,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the implemented system architecture, 
 
 ## What is implemented
 
+- The project breadcrumb identifies the active project and section; desktop and mobile section navigation share one set of labels.
 - Account registration with a unique username, 12+ character password checks, login, signed bearer tokens, and owner-controlled project sharing.
 - Open **Profile & settings** from the account control in the lower-left sidebar. The **Profile** page lets you view your email, change your display name and username, upload a resized profile picture, and securely change your password. Separate **AI usage** and **Notifications** pages show daily allowances/document-processing status and let you choose which project events create new in-app alerts. All notification categories are enabled by default; changing preferences does not remove existing inbox items. Passwords are one-way hashed and cannot be revealed.
 - Sign-in throttling: 5 attempts per IP/email pair and 30 attempts per IP in a 15-minute window, with hashed identifiers and automatic reset after successful sign-in.

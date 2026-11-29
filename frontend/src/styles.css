@@ -96,7 +96,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .project-link.selected { background: #eaf2ed; color: #285d49; font-weight: 600; }
 .project-bullet { background: #aab8ad; border-radius: 50%; flex: 0 0 6px; height: 6px; }
 .selected .project-bullet { background: var(--green); }
-.project-link-name { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-link-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-empty { color: #657369; font-size: 12px; line-height: 1.6; margin: 13px 10px; }
 .sidebar-spacer { flex: 1; }
 .account-card { align-items: center; border-top: 1px solid var(--line); display: flex; gap: 5px; margin-top: 22px; padding: 15px 3px 0; }
@@ -115,9 +115,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .main-area { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .topbar { align-items: center; background: rgba(255,255,255,.96); border-bottom: 1px solid var(--line); display: flex; height: 68px; justify-content: space-between; padding: 0 38px; position: sticky; top: 0; z-index: 20; }
 .topbar-leading { align-items: center; display: flex; gap: 10px; min-width: 0; }
-.breadcrumb { align-items: center; color: #929a95; display: flex; font-size: 12px; gap: 10px; }
+.breadcrumb { align-items: center; color: #929a95; display: flex; font-size: 12px; gap: 10px; min-width: 0; }
 .crumb-separator { color: #c1c7c2; }
+.crumb-current, .crumb-project { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crumb-current { color: #47534c; font-weight: 600; }
+.crumb-project { color: #7d8981; font-weight: 500; max-width: min(34vw, 360px); }
 .topbar-right { align-items: center; display: flex; gap: 7px; }
 .topbar-secondary-actions { align-items: center; display: flex; gap: 5px; }
 .topbar-action { gap: 7px; padding: 0 9px; width: auto; }
@@ -1115,7 +1117,7 @@ h1, h2, h3, p { margin-top: 0; }
   .topbar-leading { gap: 5px; }
   .breadcrumb { flex: 1; gap: 6px; min-width: 0; overflow: hidden; }
   .breadcrumb > span:first-child, .crumb-separator { display: none; }
-  .crumb-current { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crumb-current, .crumb-project { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar-right { flex: 0 0 auto; gap: 4px; }
   .topbar-action { height: 40px; padding: 0; width: 40px; }
   .work-status-button { gap: 4px; height: 40px; padding: 0 5px; width: auto; }

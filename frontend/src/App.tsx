@@ -212,14 +212,20 @@ type SourceAnnotationFocus = {
   annotation: AnnotationPassage;
 };
 type LoginResponse = { access_token: string; user: User };
-const PROJECT_SECTION_OPTIONS: { view: ProjectSectionView; label: string }[] = [
-  { view: "home", label: "Overview" },
-  { view: "documents", label: "Documents" },
-  { view: "papers", label: "Literature" },
-  { view: "collections", label: "Collections" },
-  { view: "notes", label: "Notes" },
-  { view: "latex", label: "Writing & analysis" },
-  { view: "assistant", label: "AI assistant" },
+const PROJECT_SECTION_OPTIONS: {
+  view: ProjectSectionView;
+  label: string;
+  icon: ReactNode;
+  shortcut: string;
+  ariaKeyShortcuts: string;
+}[] = [
+  { view: "home", label: "Overview", icon: <LayoutDashboard size={16} />, shortcut: "Ctrl/Cmd+Alt+1", ariaKeyShortcuts: "Control+Alt+1 Meta+Alt+1" },
+  { view: "documents", label: "Documents", icon: <FileText size={16} />, shortcut: "Ctrl/Cmd+Alt+2", ariaKeyShortcuts: "Control+Alt+2 Meta+Alt+2" },
+  { view: "papers", label: "Literature", icon: <Library size={16} />, shortcut: "Ctrl/Cmd+Alt+3", ariaKeyShortcuts: "Control+Alt+3 Meta+Alt+3" },
+  { view: "collections", label: "Collections", icon: <FolderPlus size={16} />, shortcut: "Ctrl/Cmd+Alt+4", ariaKeyShortcuts: "Control+Alt+4 Meta+Alt+4" },
+  { view: "notes", label: "Notes", icon: <BookOpen size={16} />, shortcut: "Ctrl/Cmd+Alt+5", ariaKeyShortcuts: "Control+Alt+5 Meta+Alt+5" },
+  { view: "latex", label: "Writing & analysis", icon: <FileCode2 size={16} />, shortcut: "Ctrl/Cmd+Alt+6", ariaKeyShortcuts: "Control+Alt+6 Meta+Alt+6" },
+  { view: "assistant", label: "AI assistant", icon: <MessageSquareText size={16} />, shortcut: "Ctrl/Cmd+Alt+7", ariaKeyShortcuts: "Control+Alt+7 Meta+Alt+7" },
 ];
 const MAX_BULK_UPLOAD_COUNT = 20;
 type UploadQueueItem = {
@@ -3732,8 +3738,18 @@ function App() {
               {mobileNavigationOpen ? <X size={19} /> : <Menu size={19} />}
             </button>
             <div className="breadcrumb">
-            <span>Workspace</span><span className="crumb-separator">/</span>
-            <span className="crumb-current">{view === "search" ? "Search all projects" : project?.project_name ?? "No project selected"}</span>
+              <span>Workspace</span><span className="crumb-separator">/</span>
+              <span className={view === "search" ? "crumb-current" : "crumb-project"}>
+                {view === "search" ? "Search all projects" : project?.project_name ?? "No project selected"}
+              </span>
+              {project && view !== "search" && (
+                <>
+                  <span className="crumb-separator">/</span>
+                  <span className="crumb-current">
+                    {PROJECT_SECTION_OPTIONS.find((option) => option.view === view)?.label}
+                  </span>
+                </>
+              )}
             </div>
           </div>
           <div className="topbar-right">
@@ -4456,15 +4472,20 @@ function App() {
                   ))}
                 </select>
               </label>
-              <div className="tab-bar" role="tablist" aria-label="Project sections">
-                <TabButton active={view === "home"} onClick={() => setView("home")} shortcut="Ctrl/Cmd+Alt+1" ariaKeyShortcuts="Control+Alt+1 Meta+Alt+1" icon={<LayoutDashboard size={16} />}>Overview</TabButton>
-                <TabButton active={view === "documents"} onClick={() => setView("documents")} shortcut="Ctrl/Cmd+Alt+2" ariaKeyShortcuts="Control+Alt+2 Meta+Alt+2" icon={<FileText size={16} />}>Documents</TabButton>
-                <TabButton active={view === "papers"} onClick={() => setView("papers")} shortcut="Ctrl/Cmd+Alt+3" ariaKeyShortcuts="Control+Alt+3 Meta+Alt+3" icon={<Library size={16} />}>Literature</TabButton>
-                <TabButton active={view === "collections"} onClick={() => setView("collections")} shortcut="Ctrl/Cmd+Alt+4" ariaKeyShortcuts="Control+Alt+4 Meta+Alt+4" icon={<FolderPlus size={16} />}>Collections</TabButton>
-                <TabButton active={view === "notes"} onClick={() => setView("notes")} shortcut="Ctrl/Cmd+Alt+5" ariaKeyShortcuts="Control+Alt+5 Meta+Alt+5" icon={<BookOpen size={16} />}>Notes</TabButton>
-                <TabButton active={view === "latex"} onClick={() => setView("latex")} shortcut="Ctrl/Cmd+Alt+6" ariaKeyShortcuts="Control+Alt+6 Meta+Alt+6" icon={<FileCode2 size={16} />}>Writing &amp; analysis</TabButton>
-                <TabButton active={view === "assistant"} onClick={() => setView("assistant")} shortcut="Ctrl/Cmd+Alt+7" ariaKeyShortcuts="Control+Alt+7 Meta+Alt+7" icon={<MessageSquareText size={16} />}>AI assistant</TabButton>
-              </div>
+              <nav className="tab-bar" aria-label="Project sections">
+                {PROJECT_SECTION_OPTIONS.map((option) => (
+                  <TabButton
+                    key={option.view}
+                    active={view === option.view}
+                    onClick={() => setView(option.view)}
+                    shortcut={option.shortcut}
+                    ariaKeyShortcuts={option.ariaKeyShortcuts}
+                    icon={option.icon}
+                  >
+                    {option.label}
+                  </TabButton>
+                ))}
+              </nav>
 
               <div className={view === "latex" ? "" : "latex-workspace-hidden"} aria-hidden={view !== "latex"}>
                 <LatexWorkspace
@@ -7156,8 +7177,8 @@ function TabButton({
 }) {
   return (
     <button
-      role="tab"
-      aria-selected={active}
+      type="button"
+      aria-current={active ? "page" : undefined}
       className={`tab-button ${active ? "active" : ""}`}
       aria-keyshortcuts={ariaKeyShortcuts}
       title={shortcut ? `Shortcut: ${shortcut}` : undefined}
