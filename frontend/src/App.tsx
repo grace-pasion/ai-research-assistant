@@ -39,6 +39,13 @@ import { Fragment, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, typ
 import { api, downloadFile, fetchPdfObjectUrl, getToken, jsonBody, setToken } from "./api";
 import { allAssistantSources, withoutAssistantSource, type AssistantSourceSelection } from "./assistantSources";
 import {
+  forgetAssistantDraft,
+  readStoredAssistantDraft,
+  rememberAssistantDraft,
+  type AssistantDraftMode,
+  type StoredAssistantDraft,
+} from "./assistantDraftMemory";
+import {
   confirmUnsavedEditorLeave,
   preventUnloadWithUnsavedChanges,
 } from "./unsavedChanges";
@@ -388,8 +395,9 @@ function App() {
   const [conversationTitleDraft, setConversationTitleDraft] = useState("");
   const [conversationRenameBusy, setConversationRenameBusy] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [draftSavedLocally, setDraftSavedLocally] = useState(false);
   const [draftQuestion, setDraftQuestion] = useState("");
-  const [draftMode, setDraftMode] = useState<"question" | "compare" | "directions">("question");
+  const [draftMode, setDraftMode] = useState<AssistantDraftMode>("question");
   const [assistantSources, setAssistantSources] = useState<AssistantSourceSelection | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -429,8 +437,11 @@ function App() {
   const [referenceBusy, setReferenceBusy] = useState(false);
   const [briefExportingMessageId, setBriefExportingMessageId] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
-  const [askMode, setAskMode] = useState<"question" | "compare" | "directions">("question");
+  const [askMode, setAskMode] = useState<AssistantDraftMode>("question");
+  const activeAssistantUserIdRef = useRef<string | null>(null);
   const selectedProjectIdRef = useRef<string | null>(null);
+  const activeAssistantConversationIdRef = useRef<string | null>(null);
+  const assistantConversationRequestIdRef = useRef(0);
   const sourceSummaryRequestIdRef = useRef(0);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const quickNoteTextRef = useRef<HTMLTextAreaElement | null>(null);
@@ -677,6 +688,7 @@ function App() {
     alreadyConfirmedUnsavedChanges = false,
   ): boolean => {
     const projectChanged = nextProject?.project_id !== selectedProjectIdRef.current;
+    if (projectChanged) assistantConversationRequestIdRef.current += 1;
     const nextView = nextProject
       ? resolveProjectSection(
         nextProject && !section
@@ -884,10 +896,56 @@ function App() {
     setAiUsage(null);
     setAssistantSources(null);
     setDraft(null);
+    setDraftSavedLocally(false);
     setConversation(null);
     setRenamingConversationId(null);
     setConversationTitleDraft("");
   }, [project?.project_id, token]);
+
+  useLayoutEffect(() => {
+    activeAssistantUserIdRef.current = user?.user_id ?? null;
+  }, [user?.user_id]);
+
+  useLayoutEffect(() => {
+    activeAssistantConversationIdRef.current = project && conversation
+      && conversation.project_id === project.project_id
+      ? conversation.conversation_id
+      : null;
+  }, [conversation?.conversation_id, conversation?.project_id, project?.project_id]);
+
+  useEffect(() => {
+    if (!user || !project || view !== "assistant") return;
+    const conversationId = conversation?.project_id === project.project_id
+      ? conversation.conversation_id
+      : null;
+    try {
+      const stored = readStoredAssistantDraft(
+        window.localStorage,
+        user.user_id,
+        project.project_id,
+        conversationId,
+      );
+      setDraft(stored?.draft ?? null);
+      setDraftSavedLocally(Boolean(stored));
+      setDraftQuestion(stored?.question ?? "");
+      setDraftMode(stored?.mode ?? "question");
+      if (stored) setAskMode(stored.mode);
+    } catch (cause) {
+      setDraft(null);
+      setDraftSavedLocally(false);
+      setError((current) => current || (
+        cause instanceof Error
+          ? cause.message
+          : "Could not read the saved assistant draft from this browser."
+      ));
+    }
+  }, [
+    conversation?.conversation_id,
+    conversation?.project_id,
+    project?.project_id,
+    user?.user_id,
+    view,
+  ]);
 
   useEffect(() => {
     if (!project || !token || view !== "notes") return;
@@ -1332,6 +1390,7 @@ function App() {
     setSelectedTeamWorkspaceId(target.team_workspace_id);
     setConversation(null);
     setDraft(null);
+    setDraftSavedLocally(false);
     setNotice("");
     setError("");
     setMobileNavigationOpen(false);
@@ -1646,10 +1705,10 @@ function App() {
       setError("The original question is unavailable; enter a new question to revise this answer.");
       return;
     }
+    setError("");
     setAssistantSources(withoutAssistantSource(allAssistantSources(documents, papers), source));
     setQuestion(originalQuestion);
-    setDraft(null);
-    setError("");
+    discardCurrentAssistantDraft();
     setNotice("The cited source was excluded. Select different evidence and generate a new draft.");
   }
 
@@ -2991,16 +3050,30 @@ function App() {
 
   async function openConversation(item: Conversation) {
     if (!project) return;
+    const projectId = project.project_id;
+    const requestId = ++assistantConversationRequestIdRef.current;
     setError("");
     setRenamingConversationId(null);
     try {
       const loaded = await request<Conversation>(
-        `/api/projects/${project.project_id}/assistant/conversations/${item.conversation_id}`,
+        `/api/projects/${projectId}/assistant/conversations/${item.conversation_id}`,
       );
+      if (
+        requestId !== assistantConversationRequestIdRef.current
+        || selectedProjectIdRef.current !== projectId
+      ) return;
+      if (conversation?.conversation_id !== loaded.conversation_id) {
+        setDraft(null);
+        setDraftSavedLocally(false);
+      }
       setConversation(loaded);
-      setDraft(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not open this conversation.");
+      if (
+        requestId === assistantConversationRequestIdRef.current
+        && selectedProjectIdRef.current === projectId
+      ) {
+        setError(cause instanceof Error ? cause.message : "Could not open this conversation.");
+      }
     }
   }
 
@@ -3058,33 +3131,118 @@ function App() {
     }
   }
 
+  function storeAssistantDraft(
+    userId: string,
+    projectId: string,
+    conversationId: string | null,
+    stored: StoredAssistantDraft,
+  ): boolean {
+    try {
+      rememberAssistantDraft(
+        window.localStorage,
+        userId,
+        projectId,
+        conversationId,
+        stored,
+      );
+      return true;
+    } catch (cause) {
+      let cleanupWarning = "";
+      try {
+        forgetAssistantDraft(window.localStorage, userId, projectId, conversationId);
+      } catch (cleanupCause) {
+        cleanupWarning = cleanupCause instanceof Error
+          ? ` An older saved draft could not be removed: ${cleanupCause.message}`
+          : " An older saved draft may reappear.";
+      }
+      const detail = cause instanceof Error ? ` ${cause.message}` : "";
+      setError(
+        `Could not save this assistant draft in this browser. It will be lost if you leave this page.${cleanupWarning}${detail}`,
+      );
+      return false;
+    }
+  }
+
+  function clearStoredAssistantDraft(
+    userId: string,
+    projectId: string,
+    conversationId: string | null,
+  ): boolean {
+    try {
+      forgetAssistantDraft(window.localStorage, userId, projectId, conversationId);
+      return true;
+    } catch (cause) {
+      setError((current) => current || (
+        cause instanceof Error
+          ? `Could not remove the saved assistant draft from this browser. It may reappear when you return. ${cause.message}`
+          : "Could not remove the saved assistant draft from this browser. It may reappear when you return."
+      ));
+      return false;
+    }
+  }
+
+  function discardCurrentAssistantDraft() {
+    if (user && project) {
+      clearStoredAssistantDraft(
+        user.user_id,
+        project.project_id,
+        conversation?.conversation_id ?? null,
+      );
+    }
+    setDraft(null);
+    setDraftSavedLocally(false);
+  }
+
+  function isActiveAssistantContext(
+    userId: string,
+    projectId: string,
+    conversationId: string | null,
+  ): boolean {
+    return activeAssistantUserIdRef.current === userId
+      && selectedProjectIdRef.current === projectId
+      && activeAssistantConversationIdRef.current === conversationId;
+  }
+
   async function askQuestion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!project || question.trim().length < 3 || aiUsage?.assistant_prompts_remaining === 0) return;
+    if (!project || !user || question.trim().length < 3 || aiUsage?.assistant_prompts_remaining === 0) return;
     if (assistantSources && !assistantSources.document_ids.length && !assistantSources.paper_ids.length) {
       setError("Select at least one source for this question.");
       return;
     }
+    const projectId = project.project_id;
+    const conversationId = conversation?.conversation_id ?? null;
+    const userId = user.user_id;
+    const mode = askMode;
     const submittedQuestion = question.trim();
     setBusy(true);
     setError("");
     setNotice("");
-    setDraft(null);
     try {
-      const generated = await request<Draft>(`/api/projects/${project.project_id}/assistant/draft`, {
+      const generated = await request<Draft>(`/api/projects/${projectId}/assistant/draft`, {
         method: "POST",
         body: jsonBody({
           question: submittedQuestion,
-          mode: askMode,
-          conversation_id: conversation?.conversation_id ?? null,
+          mode,
+          conversation_id: conversationId,
           source_selection: assistantSources,
         }),
       });
+      const savedLocally = storeAssistantDraft(
+        userId,
+        projectId,
+        conversationId,
+        { draft: generated, question: submittedQuestion, mode },
+      );
+      if (!isActiveAssistantContext(userId, projectId, conversationId)) return;
       setDraft(generated);
+      setDraftSavedLocally(savedLocally);
       setDraftQuestion(submittedQuestion);
-      setDraftMode(askMode);
+      setDraftMode(mode);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not generate an answer.");
+      if (isActiveAssistantContext(userId, projectId, conversationId)) {
+        setError(cause instanceof Error ? cause.message : "Could not generate an answer.");
+      }
     } finally {
       setBusy(false);
       void refreshUsage();
@@ -3094,6 +3252,8 @@ function App() {
   async function retryDraft() {
     if (!project || !draft || busy) return;
     const projectId = project.project_id;
+    const conversationId = conversation?.conversation_id ?? null;
+    const userId = user?.user_id;
     const previousDraft = draft;
     const previousQuestion = draftQuestion;
     const previousMode = draftMode;
@@ -3105,15 +3265,24 @@ function App() {
         `/api/projects/${projectId}/assistant/draft/retry`,
         { method: "POST", body: jsonBody({ approval_token: previousDraft.approval_token }) },
       );
-      if (selectedProjectIdRef.current !== projectId) return;
+      const savedLocally = userId
+        ? storeAssistantDraft(
+          userId,
+          projectId,
+          conversationId,
+          { draft: retried, question: previousQuestion, mode: previousMode },
+        )
+        : false;
+      if (!userId || !isActiveAssistantContext(userId, projectId, conversationId)) return;
       setDraft(retried);
+      setDraftSavedLocally(savedLocally);
       setDraftQuestion(previousQuestion);
       setDraftMode(previousMode);
       setQuestion(previousQuestion);
       setAskMode(previousMode);
       setNotice("Another answer was generated using the same sources. Review it before saving.");
     } catch (cause) {
-      if (selectedProjectIdRef.current === projectId) {
+      if (userId && isActiveAssistantContext(userId, projectId, conversationId)) {
         setError(cause instanceof Error ? cause.message : "Could not retry this answer.");
       }
     } finally {
@@ -3123,19 +3292,29 @@ function App() {
   }
 
   async function approveDraft() {
-    if (!project || !draft) return;
+    if (!project || !user || !draft) return;
+    const projectId = project.project_id;
+    const conversationId = conversation?.conversation_id ?? null;
+    const userId = user.user_id;
+    const approvalToken = draft.approval_token;
     setBusy(true);
     setError("");
     try {
       const saved = await request<Conversation>(
-        `/api/projects/${project.project_id}/assistant/approve`,
-        { method: "POST", body: jsonBody({ approval_token: draft.approval_token }) },
+        `/api/projects/${projectId}/assistant/approve`,
+        { method: "POST", body: jsonBody({ approval_token: approvalToken }) },
       );
-      setConversation(saved);
-      setDraft(null);
-      setQuestion("");
+      const localDraftRemoved = clearStoredAssistantDraft(userId, projectId, conversationId);
+      if (isActiveAssistantContext(userId, projectId, conversationId)) {
+        setConversation(saved);
+        setDraft(null);
+        setDraftSavedLocally(false);
+        setQuestion("");
+      }
       await loadProjectData(project);
-      setNotice("Answer and conversation saved after your approval.");
+      setNotice(localDraftRemoved
+        ? "Answer and conversation saved after your approval."
+        : "Answer saved, but its local draft could not be removed from this browser.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not approve this answer.");
     } finally {
@@ -3167,6 +3346,7 @@ function App() {
       );
       setConversation(null);
       setDraft(null);
+      setDraftSavedLocally(false);
       setNotice("Project deleted.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not delete the project.");
@@ -3187,6 +3367,7 @@ function App() {
     setSelectedTeamWorkspaceId(null);
     setConversation(null);
     setDraft(null);
+    setDraftSavedLocally(false);
     setError("");
   }
 
@@ -3197,8 +3378,12 @@ function App() {
     );
     if (!selectProject(nextProject, user?.user_id ?? null)) return;
     setSelectedTeamWorkspaceId(workspaceId);
+    if (nextProject?.project_id !== project?.project_id || conversation) {
+      assistantConversationRequestIdRef.current += 1;
+      setDraft(null);
+      setDraftSavedLocally(false);
+    }
     setConversation(null);
-    setDraft(null);
   }
 
   const visibleProjects = useMemo(
@@ -3399,8 +3584,12 @@ function App() {
                 );
                 if (!selectProject(item, user?.user_id ?? null)) return;
                 setSelectedTeamWorkspaceId(memberWorkspace ? memberWorkspace.team_workspace_id : null);
+                if (item.project_id !== project?.project_id || conversation) {
+                  assistantConversationRequestIdRef.current += 1;
+                  setDraft(null);
+                  setDraftSavedLocally(false);
+                }
                 setConversation(null);
-                setDraft(null);
                 setNotice("");
                 setMobileNavigationOpen(false);
               }}
@@ -5756,8 +5945,12 @@ function App() {
                     <div className="conversation-heading">
                       <span>CONVERSATIONS</span>
                       <button className="icon-button" title="New conversation" onClick={() => {
+                        assistantConversationRequestIdRef.current += 1;
+                        if (conversation) {
+                          setDraft(null);
+                          setDraftSavedLocally(false);
+                        }
                         setConversation(null);
-                        setDraft(null);
                         cancelRenameConversation();
                       }}><Plus size={17} /></button>
                     </div>
@@ -5863,7 +6056,10 @@ function App() {
                       ))}
                       {draft && (
                         <div className="draft-review">
-                          <div className="review-topline"><span className="pending-dot" /> REVIEW REQUIRED <span>Not saved yet</span></div>
+                          <div className="review-topline">
+                            <span className="pending-dot" /> REVIEW REQUIRED
+                            <span>{draftSavedLocally ? "Saved locally" : "Not saved locally"}</span>
+                          </div>
                           <AnswerContent content={draft.answer} sources={draft.sources} onSourceClick={(source) => openSource(source, `source-draft-${draft.sources.indexOf(source)}`)} />
                           {!!draft.sources.length && (
                             <AssistantSourceCards
@@ -5876,7 +6072,7 @@ function App() {
                             />
                           )}
                           <div className="review-actions">
-                            <button type="button" className="button secondary" onClick={() => setDraft(null)} disabled={busy}><X size={16} /> Discard</button>
+                            <button type="button" className="button secondary" onClick={discardCurrentAssistantDraft} disabled={busy}><X size={16} /> Discard</button>
                             <button type="button" className="button secondary" onClick={() => void retryDraft()} disabled={busy}>
                               {busy ? <LoaderCircle className="spin" size={16} /> : <RotateCcw size={16} />} Try another answer
                             </button>

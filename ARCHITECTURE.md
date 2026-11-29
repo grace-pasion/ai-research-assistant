@@ -286,7 +286,8 @@ The verifier is another model call and can still make mistakes; evidence checkin
 - Temporarily flag a weak citation or request a new draft without that source, using the other selected project evidence. Flags are client-side review aids and are not persisted.
 - Query extracted full text from uploaded documents and imported open-access papers through document-chunk retrieval.
 - Continue an approved conversation and review its stored messages and citations.
-- Discard an unapproved draft or explicitly approve it before the conversation is saved.
+- Unapproved drafts are saved in browser local storage, scoped to the signed-in user, project, and conversation, and restored when that context is reopened. The local copy is removed on approval or explicit discard; browser storage is not synchronized to the server.
+- Discard an unapproved draft or explicitly approve it before the conversation is saved. Approval tokens expire after 15 minutes.
 - Make at most 50 assistant draft requests per client IP per UTC day.
 - View remaining daily assistant prompts and estimated embedding tokens, plus aggregate document-processing statuses. Embedding usage is capped at 50,000 estimated tokens per account per UTC day by default.
 
