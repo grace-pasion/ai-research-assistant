@@ -1332,13 +1332,13 @@ function App() {
       : annotation.paper_id ?? "", annotation.source_title, annotation);
   }
 
-  function openProjectNotesFromInbox(projectId: string) {
+  function openProjectFromInbox(projectId: string, section: ProjectSectionView) {
     const target = projects.find((item) => item.project_id === projectId);
     if (!target) {
       setError("This project is no longer available.");
       return;
     }
-    if (!selectProject(target, user?.user_id ?? null, "notes")) return;
+    if (!selectProject(target, user?.user_id ?? null, section)) return;
     setSelectedTeamWorkspaceId(target.team_workspace_id);
     setShowInbox(false);
   }
@@ -3822,7 +3822,7 @@ function App() {
               onClose={() => setShowInbox(false)}
               onProjectsUpdated={refreshProjects}
               onUnreadCount={refreshUnreadCount}
-              onOpenProject={openProjectNotesFromInbox}
+              onOpenProject={openProjectFromInbox}
             />
           )}
           {showTeamWorkspaces && (

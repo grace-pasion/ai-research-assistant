@@ -1,6 +1,8 @@
 import { ArrowLeft, Check, Hash, MessageCircle, Send, UserPlus, X } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { confirmDestructiveAction } from "./destructiveConfirmation";
+import type { ProjectSectionView } from "./globalShortcuts";
+import { getNotificationDestination } from "./notificationNavigation";
 import type {
   Colleague,
   DirectMessage,
@@ -189,7 +191,7 @@ export function InboxDialog({
   onClose: () => void;
   onProjectsUpdated: () => Promise<void>;
   onUnreadCount: () => Promise<void>;
-  onOpenProject: (projectId: string) => void;
+  onOpenProject: (projectId: string, section: ProjectSectionView) => void;
 }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [threads, setThreads] = useState<MessageThread[]>([]);
@@ -304,14 +306,18 @@ export function InboxDialog({
     setActiveTab("messages");
   }
 
-  function openProjectNotes(notification: Notification) {
-    void markRead(notification)
-      .then(() => {
-        if (notification.project_id) onOpenProject(notification.project_id);
-      })
-      .catch((cause: unknown) =>
-        setError(cause instanceof Error ? cause.message : "Could not open project notes."),
-      );
+  function openNotificationDestination(
+    notification: Notification,
+    destination: NonNullable<ReturnType<typeof getNotificationDestination>>,
+  ) {
+    if (destination.kind === "conversation") {
+      openMessage(notification);
+      return;
+    }
+    void markRead(notification).catch((cause: unknown) =>
+      setError(cause instanceof Error ? cause.message : "Could not mark the notification as read."),
+    );
+    onOpenProject(destination.projectId, destination.section);
   }
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
@@ -366,52 +372,43 @@ export function InboxDialog({
         {activeTab === "notifications" ? (
           <div className="inbox-notifications">
             {!notifications.length && <p className="muted compact">You’re all caught up.</p>}
-            {notifications.map((notification) => (
-              <article className={`inbox-notification ${notification.read_at ? "" : "unread"}`} key={notification.notification_id}>
-                <div className="notification-icon"><MessageCircle size={16} /></div>
-                <div className="notification-copy">
-                  {notification.kind === "project_invitation" ? (
-                    <>
-                      <strong>{notification.actor_name}</strong> invited you to collaborate on{" "}
-                      <strong>{notification.project_name}</strong> as a{" "}
-                      <strong>{({ read: "Reader", comment: "Commenter", edit: "Editor" })[notification.invitation_role ?? "edit"]}</strong>.
-                      <div className="notification-actions">
-                        {notification.invitation_status === "pending" ? (
-                          <>
-                            <button className="button primary small-button" disabled={busy} onClick={() => void respond(notification, "accepted")}>
-                              <Check size={13} /> Accept
-                            </button>
-                            <button className="button secondary small-button" disabled={busy} onClick={() => void respond(notification, "declined")}>Decline</button>
-                          </>
-                        ) : <span className="muted compact">Invitation {notification.invitation_status}.</span>}
-                      </div>
-                    </>
-                  ) : notification.kind === "invitation_response" ? (
-                    <>
-                      <strong>{notification.actor_name}</strong> {notification.invitation_status} your invitation to <strong>{notification.project_name}</strong>.
-                      <button
-                        className="text-button"
-                        onClick={() => void markRead(notification).then(onUnreadCount).catch((cause: unknown) =>
-                          setError(cause instanceof Error ? cause.message : "Could not update the notification."),
-                        )}
-                      >
-                        Mark read
-                      </button>
-                    </>
-                  ) : (
-                    notification.kind === "annotation_mention" ? (
+            {notifications.map((notification) => {
+              const destination = getNotificationDestination(notification);
+              return (
+                <article className={`inbox-notification ${notification.read_at ? "" : "unread"}`} key={notification.notification_id}>
+                  <div className="notification-icon"><MessageCircle size={16} /></div>
+                  <div className="notification-copy">
+                    {notification.kind === "project_invitation" ? (
+                      <>
+                        <strong>{notification.actor_name}</strong> invited you to collaborate on{" "}
+                        <strong>{notification.project_name}</strong> as a{" "}
+                        <strong>{({ read: "Reader", comment: "Commenter", edit: "Editor" })[notification.invitation_role ?? "edit"]}</strong>.
+                        <div className="notification-actions">
+                          {notification.invitation_status === "pending" ? (
+                            <>
+                              <button className="button primary small-button" disabled={busy} onClick={() => void respond(notification, "accepted")}>
+                                <Check size={13} /> Accept
+                              </button>
+                              <button className="button secondary small-button" disabled={busy} onClick={() => void respond(notification, "declined")}>Decline</button>
+                            </>
+                          ) : <span className="muted compact">Invitation {notification.invitation_status}.</span>}
+                        </div>
+                      </>
+                    ) : notification.kind === "invitation_response" ? (
+                      <>
+                        <strong>{notification.actor_name}</strong> {notification.invitation_status} your invitation to <strong>{notification.project_name}</strong>.
+                      </>
+                    ) : notification.kind === "annotation_mention" ? (
                       <>
                         <strong>{notification.actor_name}</strong> mentioned you in a note about{" "}
                         <strong>{notification.details.source_title ?? "a project source"}</strong> in{" "}
                         <strong>{notification.project_name}</strong>.
-                        <button className="text-button" onClick={() => openProjectNotes(notification)}>Open project notes</button>
                       </>
                     ) : notification.kind === "task_assigned" ? (
                       <>
                         <strong>{notification.actor_name}</strong> assigned you a task:{" "}
                         <strong>{notification.details.task_title ?? "Review a project source"}</strong> in{" "}
                         <strong>{notification.project_name}</strong>.
-                        <button className="text-button" onClick={() => openProjectNotes(notification)}>Open project tasks</button>
                       </>
                     ) : notification.kind === "saved_search_alert" ? (
                       <>
@@ -420,26 +417,25 @@ export function InboxDialog({
                         {(notification.details.new_result_count ?? 0) === 1 ? "" : "s"} for{" "}
                         <strong>{notification.details.query ?? "a saved search"}</strong> in{" "}
                         <strong>{notification.project_name}</strong>.
-                        <button
-                          className="text-button"
-                          onClick={() => void markRead(notification).catch((cause: unknown) =>
-                            setError(cause instanceof Error ? cause.message : "Could not update the notification."),
-                          )}
-                        >
-                          Mark read
-                        </button>
                       </>
                     ) : (
-                    <>
-                      <strong>{notification.actor_name}</strong> sent you a message.
-                      <button className="text-button" onClick={() => openMessage(notification)}>Open conversation</button>
-                    </>
-                    )
-                  )}
-                  <small>{new Date(notification.created_at).toLocaleString()}</small>
-                </div>
-              </article>
-            ))}
+                      <>
+                        <strong>{notification.actor_name}</strong> sent you a message.
+                      </>
+                    )}
+                    {destination && (
+                      <button
+                        className="text-button"
+                        onClick={() => openNotificationDestination(notification, destination)}
+                      >
+                        {destination.label}
+                      </button>
+                    )}
+                    <small>{new Date(notification.created_at).toLocaleString()}</small>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
           <div className="inbox-messages">
