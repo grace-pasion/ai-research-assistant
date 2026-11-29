@@ -3,12 +3,14 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { confirmDestructiveAction } from "./destructiveConfirmation";
 import type { ProjectSectionView } from "./globalShortcuts";
 import { getNotificationDestination } from "./notificationNavigation";
+import { projectRoleLabel } from "./projectRoleLabel";
 import type {
   Colleague,
   DirectMessage,
   MessageThread,
   Notification,
   Project,
+  ProjectCollaborator,
   ProjectInvitation,
   TeamChannel,
   TeamChannelMessage,
@@ -18,6 +20,10 @@ import type {
 } from "./types";
 
 type Request = <T>(path: string, options?: RequestInit) => Promise<T>;
+
+export function ProjectRoleBadge({ role }: { role: ProjectCollaborator["role"] }) {
+  return <span className="collaboration-role-badge">{projectRoleLabel(role)}</span>;
+}
 
 export function ShareDialog({
   project,
@@ -150,7 +156,10 @@ export function ShareDialog({
             <div className="collaboration-person" key={invitation.invitation_id}>
               <span className="avatar">{invitation.invitee_name.slice(0, 1).toUpperCase()}</span>
               <span className="collaboration-person-info">
-                <strong>{invitation.invitee_name} <small>@{invitation.invitee_username}</small></strong>
+                <strong>
+                  {invitation.invitee_name} <small>@{invitation.invitee_username}</small>
+                  <ProjectRoleBadge role={invitation.role} />
+                </strong>
                 <span>{invitation.invitee_email}</span>
               </span>
               <span className={`collaboration-status status-${invitation.status}`}>{invitation.status}</span>
@@ -382,7 +391,7 @@ export function InboxDialog({
                       <>
                         <strong>{notification.actor_name}</strong> invited you to collaborate on{" "}
                         <strong>{notification.project_name}</strong> as a{" "}
-                        <strong>{({ read: "Reader", comment: "Commenter", edit: "Editor" })[notification.invitation_role ?? "edit"]}</strong>.
+                        <strong>{projectRoleLabel(notification.invitation_role ?? "edit")}</strong>.
                         <div className="notification-actions">
                           {notification.invitation_status === "pending" ? (
                             <>

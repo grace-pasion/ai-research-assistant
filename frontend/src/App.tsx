@@ -46,6 +46,7 @@ import {
   resolveGlobalShortcut,
   type ProjectSectionView,
 } from "./globalShortcuts";
+import { projectRoleLabel } from "./projectRoleLabel";
 import { getMentionQuery, insertMention } from "./mentions";
 import {
   readRememberedProjectSection as readStoredProjectSection,
@@ -3992,7 +3993,7 @@ function App() {
                   <h1>{project.project_name}</h1>
                   <p className="project-description">{project.description || "A focused space for your research."}</p>
                   <span className="project-access-role">
-                    {{ owner: "Owner", read: "Reader", comment: "Commenter", edit: "Editor" }[project.access_role]} access
+                    {projectRoleLabel(project.access_role)} access
                   </span>
                 </div>
                 <div className="project-stat">

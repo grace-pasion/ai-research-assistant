@@ -44,6 +44,7 @@ import {
 } from "./latexFormatting";
 import { formatLastSavedAt, getWorkspaceSaveStatusLabel } from "./latexWorkspaceStatus";
 import { confirmUnsavedEditorLeave } from "./unsavedChanges";
+import { projectRoleLabel } from "./projectRoleLabel";
 import {
   ensureLatexPackage,
   pythonOutputInsertion,
@@ -784,7 +785,7 @@ export function LatexWorkspace({
         </div>
         <div className="latex-header-actions">
           <span className="latex-access-role">
-            {{ owner: "Owner", read: "Reader", comment: "Commenter", edit: "Editor" }[project.access_role]} access
+            {projectRoleLabel(project.access_role)} access
           </span>
           {!pythonWorkspaceActive && (
             <>
