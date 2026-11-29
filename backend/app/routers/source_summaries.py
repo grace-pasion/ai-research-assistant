@@ -17,7 +17,11 @@ from app.models import (
     ProjectSourceSummary,
     User,
 )
-from app.schemas import ProjectSourceSummaryRequest, ProjectSourceSummaryResponse
+from app.schemas import (
+    ProjectSourceSummaryRequest,
+    ProjectSourceSummaryResponse,
+    SourceSummaryBasis,
+)
 from app.security import get_current_user, require_project_access
 from app.services.source_summarization import (
     SOURCE_SUMMARY_POLICY_VERSION,
@@ -31,7 +35,7 @@ def _read_document_source(
     db: Session,
     project_id: uuid.UUID,
     document_id: uuid.UUID,
-) -> tuple[str, str]:
+) -> tuple[str, str, SourceSummaryBasis]:
     document = db.scalar(
         select(Document)
         .where(
@@ -46,7 +50,7 @@ def _read_document_source(
         raise HTTPException(status_code=409, detail="The document is still being processed.")
     if not document.extracted_text or not document.extracted_text.strip():
         raise HTTPException(status_code=409, detail="No readable text is available for this document.")
-    return document.filename, document.extracted_text
+    return document.filename, document.extracted_text, "document_text"
 
 
 def _read_paper_source(
@@ -54,7 +58,7 @@ def _read_paper_source(
     literature_db: Session,
     project_id: uuid.UUID,
     paper_id: uuid.UUID,
-) -> tuple[str, str]:
+) -> tuple[str, str, SourceSummaryBasis]:
     saved_paper = db.scalar(
         select(ProjectPaper)
         .where(
@@ -83,30 +87,35 @@ def _read_paper_source(
         .order_by(Document.uploaded_at.desc(), Document.document_id.desc())
         .limit(1)
     )
-    source_text = (
-        imported_document.extracted_text
-        if imported_document is not None and imported_document.extracted_text
-        else None
+    imported_text = imported_document.extracted_text if imported_document else None
+    if imported_text and imported_text.strip():
+        return paper.title, imported_text, "paper_full_text"
+
+    abstract_text = (
+        html.unescape(re.sub(r"<[^>]*>", " ", paper.abstract)).strip()
+        if paper.abstract
+        else ""
     )
-    if not source_text and paper.abstract:
-        source_text = html.unescape(re.sub(r"<[^>]*>", " ", paper.abstract)).strip()
-    if not source_text:
+    if abstract_text:
+        return paper.title, abstract_text, "paper_abstract"
+    else:
         raise HTTPException(
             status_code=409,
             detail="This paper has no abstract or imported full text to summarize.",
         )
-    return paper.title, source_text
 
 
 def _summary_response(
     summary: ProjectSourceSummary,
     title: str,
+    source_basis: SourceSummaryBasis,
     *,
     cached: bool,
 ) -> ProjectSourceSummaryResponse:
     return ProjectSourceSummaryResponse(
         source_type=summary.source_type,
         source_id=summary.source_id,
+        source_basis=source_basis,
         title=title,
         summary=summary.summary_text,
         updated_at=summary.updated_at,
@@ -127,9 +136,11 @@ def summarize_project_source(
 ):
     require_project_access(db, project_id, user.user_id)
     if payload.source_type == "document":
-        title, source_text = _read_document_source(db, project_id, payload.source_id)
+        title, source_text, source_basis = _read_document_source(
+            db, project_id, payload.source_id
+        )
     else:
-        title, source_text = _read_paper_source(
+        title, source_text, source_basis = _read_paper_source(
             db, literature_db, project_id, payload.source_id
         )
 
@@ -147,7 +158,7 @@ def summarize_project_source(
         .with_for_update()
     )
     if summary is not None and summary.source_hash == source_hash:
-        return _summary_response(summary, title, cached=True)
+        return _summary_response(summary, title, source_basis, cached=True)
 
     summary_text = generate_source_summary(title, source_text)
     if summary is None:
@@ -175,10 +186,12 @@ def summarize_project_source(
             )
         )
         if concurrent_summary is not None and concurrent_summary.source_hash == source_hash:
-            return _summary_response(concurrent_summary, title, cached=True)
+            return _summary_response(
+                concurrent_summary, title, source_basis, cached=True
+            )
         raise HTTPException(
             status_code=409,
             detail="The summary could not be saved. Please try again.",
         ) from exc
 
-    return _summary_response(summary, title, cached=False)
+    return _summary_response(summary, title, source_basis, cached=False)

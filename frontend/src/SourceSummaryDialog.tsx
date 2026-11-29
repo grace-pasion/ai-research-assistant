@@ -1,7 +1,9 @@
 import { BookOpen, LoaderCircle, X } from "lucide-react";
+import type { SourceSummaryBasis } from "./types";
 
 type SourceSummaryDialogProps = {
   title: string;
+  sourceBasis: SourceSummaryBasis | null;
   summary: string | null;
   cached: boolean;
   loading: boolean;
@@ -13,6 +15,7 @@ type SourceSummaryDialogProps = {
 
 export function SourceSummaryDialog({
   title,
+  sourceBasis,
   summary,
   cached,
   loading,
@@ -22,6 +25,13 @@ export function SourceSummaryDialog({
   onClose,
 }: SourceSummaryDialogProps) {
   const showCopyToNotes = canCopyToNotes && !loading && !error && Boolean(summary?.trim());
+  const sourceBasisLabel = sourceBasis === "paper_abstract"
+    ? "Source used: paper abstract"
+    : sourceBasis === "paper_full_text"
+      ? "Source used: imported full text"
+      : sourceBasis === "document_text"
+        ? "Source used: extracted document text"
+        : null;
 
   return (
     <div
@@ -59,6 +69,11 @@ export function SourceSummaryDialog({
           <p className="source-summary-error" role="alert">{error}</p>
         ) : (
           <>
+            {sourceBasisLabel && (
+              <p className="source-summary-basis" aria-label="Summary source">
+                {sourceBasisLabel}
+              </p>
+            )}
             <div className="source-summary-text">{summary}</div>
             <p className="source-summary-saved">
               {cached

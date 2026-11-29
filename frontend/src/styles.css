@@ -1001,6 +1001,7 @@ h1, h2, h3, p { margin-top: 0; }
 .source-summary-modal .modal-heading h2 { overflow-wrap: anywhere; }
 .source-summary-loading { align-items: center; color: #647168; display: flex; font-size: 11px; gap: 8px; margin: 0; }
 .source-summary-error { color: #a53d34; font-size: 11px; line-height: 1.5; margin: 0; }
+.source-summary-basis { background: #f3f6f3; border-radius: 6px; color: #53675a; font-size: 11px; margin: 0; padding: 8px 10px; }
 .source-summary-text { color: #46534b; font-size: 12px; line-height: 1.75; overflow-wrap: anywhere; white-space: pre-wrap; }
 .source-summary-saved { border-top: 1px solid #edf0ed; color: #89938b; font-size: 10px; margin: 0; padding-top: 10px; }
 .project-export-error { color: #a53d34; font-size: 11px; line-height: 1.5; margin: 0; }

@@ -195,6 +195,7 @@ import type {
   SearchQueryHistoryRecord,
   SearchResult,
   Source,
+  SourceSummaryBasis,
   SourceSummaryResponse,
   SystematicReview,
   TeamWorkspace,
@@ -452,6 +453,7 @@ function App() {
   const [sourceSummary, setSourceSummary] = useState<{
     sourceType: "document" | "paper";
     sourceId: string;
+    sourceBasis: SourceSummaryBasis | null;
     title: string;
     summary: string | null;
     cached: boolean;
@@ -2009,6 +2011,7 @@ function App() {
     setSourceSummary({
       sourceType,
       sourceId,
+      sourceBasis: null,
       title,
       summary: null,
       cached: false,
@@ -2028,6 +2031,7 @@ function App() {
       setSourceSummary({
         sourceType,
         sourceId,
+        sourceBasis: result.source_basis,
         title: result.title,
         summary: result.summary,
         cached: result.cached,
@@ -2040,6 +2044,7 @@ function App() {
       setSourceSummary({
         sourceType,
         sourceId,
+        sourceBasis: null,
         title,
         summary: null,
         cached: false,
@@ -4168,6 +4173,7 @@ function App() {
           {sourceSummary && (
             <SourceSummaryDialog
               title={sourceSummary.title}
+              sourceBasis={sourceSummary.sourceBasis}
               summary={sourceSummary.summary}
               cached={sourceSummary.cached}
               loading={sourceSummary.loading}

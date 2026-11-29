@@ -118,6 +118,7 @@ def test_document_summary_is_persisted_and_reused(summary_context, monkeypatch):
     second = _summarize(db, literature_db, owner, project, "document", document.document_id)
 
     assert first.summary == "A saved summary."
+    assert first.source_basis == "document_text"
     assert first.cached is False
     assert second.cached is True
     assert len(generated) == 1
@@ -187,6 +188,7 @@ def test_saved_paper_summary_prefers_imported_full_text(summary_context, monkeyp
     result = _summarize(db, literature_db, owner, project, "paper", paper.paper_id)
 
     assert result.summary == "A full-text summary."
+    assert result.source_basis == "paper_full_text"
     assert captured == [("A useful paper", "The document reports a clear result.")]
 
 
@@ -212,7 +214,25 @@ def test_saved_paper_summary_falls_back_to_abstract(summary_context, monkeypatch
     result = _summarize(db, literature_db, owner, project, "paper", paper.paper_id)
 
     assert result.summary == "An abstract summary."
+    assert result.source_basis == "paper_abstract"
     assert captured == [("Abstract-only paper", "Abstract & findings.")]
+
+
+def test_saved_paper_summary_falls_back_when_imported_text_is_blank(summary_context, monkeypatch):
+    db, literature_db, owner, project, document, paper = summary_context
+    document.extracted_text = " \n\t "
+    db.commit()
+    captured = []
+    monkeypatch.setattr(
+        source_summaries,
+        "generate_source_summary",
+        lambda title, text: captured.append(text) or "An abstract summary.",
+    )
+
+    result = _summarize(db, literature_db, owner, project, "paper", paper.paper_id)
+
+    assert result.source_basis == "paper_abstract"
+    assert captured == ["The abstract reports a useful result."]
 
 
 def test_unready_document_returns_conflict_without_generation(summary_context, monkeypatch):
@@ -342,6 +362,7 @@ def test_authenticated_summary_api_returns_saved_cache_result(summary_context, m
 
     assert response.status_code == 200
     assert response.json()["summary"] == "A saved summary."
+    assert response.json()["source_basis"] == "document_text"
     assert response.json()["cached"] is False
 
 

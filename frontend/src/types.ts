@@ -251,11 +251,14 @@ export type SystematicReview = {
 export type SourceSummaryResponse = {
   source_type: "document" | "paper";
   source_id: string;
+  source_basis: SourceSummaryBasis;
   title: string;
   summary: string;
   updated_at: string;
   cached: boolean;
 };
+
+export type SourceSummaryBasis = "document_text" | "paper_abstract" | "paper_full_text";
 
 export type PaperImportResponse = {
   added_count: number;

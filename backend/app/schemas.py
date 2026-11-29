@@ -1020,6 +1020,9 @@ class SystematicReviewResponse(BaseModel):
     screening_counts: PaperScreeningCounts
 
 
+SourceSummaryBasis = Literal["document_text", "paper_abstract", "paper_full_text"]
+
+
 class ProjectSourceSummaryRequest(BaseModel):
     source_type: Literal["document", "paper"]
     source_id: uuid.UUID
@@ -1028,6 +1031,7 @@ class ProjectSourceSummaryRequest(BaseModel):
 class ProjectSourceSummaryResponse(BaseModel):
     source_type: Literal["document", "paper"]
     source_id: uuid.UUID
+    source_basis: SourceSummaryBasis
     title: str
     summary: str
     updated_at: datetime

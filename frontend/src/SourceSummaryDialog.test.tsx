@@ -6,6 +6,7 @@ function renderDialog(overrides: Partial<Parameters<typeof SourceSummaryDialog>[
   return renderToStaticMarkup(
     <SourceSummaryDialog
       title="A source"
+      sourceBasis="document_text"
       summary="A concise summary."
       cached={false}
       loading={false}
@@ -26,9 +27,19 @@ describe("source summary dialog", () => {
     expect(markup).toContain("Copy to notes");
   });
 
+  it("identifies whether a paper summary uses its abstract or imported full text", () => {
+    expect(renderDialog({ sourceBasis: "paper_abstract" }))
+      .toContain("Source used: paper abstract");
+    expect(renderDialog({ sourceBasis: "paper_full_text" }))
+      .toContain("Source used: imported full text");
+    expect(renderDialog({ sourceBasis: null })).not.toContain("Summary source");
+  });
+
   it("does not offer the note action while loading, after an error, or without comment access", () => {
     expect(renderDialog({ loading: true })).not.toContain("Copy to notes");
+    expect(renderDialog({ loading: true })).not.toContain("Summary source");
     expect(renderDialog({ error: "Summary unavailable." })).not.toContain("Copy to notes");
+    expect(renderDialog({ error: "Summary unavailable." })).not.toContain("Summary source");
     expect(renderDialog({ canCopyToNotes: false })).not.toContain("Copy to notes");
     expect(renderDialog({ summary: "  " })).not.toContain("Copy to notes");
   });
