@@ -2,6 +2,8 @@
 
 Fieldnotes brings research projects, documents, academic papers, notes, and writing tools into one workspace. Its optional AI assistant answers questions using project sources and shows citations so researchers can check the evidence.
 
+See [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) for the project goals, initial data and system design sketches, and class schedule.
+
 ## Demo
 
 [Watch the Fieldnotes demo](https://youtu.be/z5BEkX5rSxs?si=cVu5Nnvsq-wpjzSJ)
