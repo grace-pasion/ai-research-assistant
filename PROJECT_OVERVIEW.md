@@ -2,7 +2,7 @@
 
 > **Current implementation snapshot — November 22, 2026**
 
-Fieldnotes is a browser-based research workspace for organizing projects and source material, discovering academic literature, and asking source-grounded questions. This page summarizes the implemented system. See [README.md](./README.md) for setup and usage, and [ARCHITECTURE.md](./ARCHITECTURE.md) for the complete feature inventory, API surface, data model, and detailed flows.
+Fieldnotes is a browser-based research workspace for organizing projects and source material, discovering academic literature, and asking source-grounded questions. This page summarizes the implemented system. See [PROJECT_GUIDE.md](./PROJECT_GUIDE.md) for setup and usage, and [ARCHITECTURE.md](./ARCHITECTURE.md) for the complete feature inventory, API surface, data model, and detailed flows.
 
 ## Current features
 
