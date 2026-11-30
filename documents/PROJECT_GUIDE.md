@@ -2,7 +2,7 @@
 
 Fieldnotes is a local-first research workspace for organizing research projects and files, searching scholarly papers, and asking questions grounded in your sources. The web client is React + TypeScript; the API is FastAPI; PostgreSQL stores research and literature data, with pgvector for document embeddings. Local development uses separate research and literature databases; hosted deployments may use one database or separate URLs.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the implemented system architecture, integrations, API surface, data flows, and complete user feature inventory.
+See [ARCHITECTURE.md](../ARCHITECTURE.md) for the implemented system architecture, integrations, API surface, data flows, and complete user feature inventory.
 
 ## What is implemented
 

@@ -2,6 +2,8 @@
 
 This document describes the application as implemented. It is the reference for the current system design, external services, API surface, and actions available to users; it is not a roadmap or the original project sketch.
 
+See [FEATURES.md](FEATURES.md) for the standalone, categorized list of user-facing features and [documents/PROJECT_GUIDE.md](documents/PROJECT_GUIDE.md) for setup, deployment, and testing instructions.
+
 ## At a glance
 
 Fieldnotes is a browser-based research workspace. The browser serves the React application and sends authenticated HTTPS requests to a FastAPI service. The API owns authentication, project access checks, collaboration, document processing, academic-search integration, retrieval, and AI calls. Research data and literature metadata are stored in PostgreSQL; original uploads are stored in a private file store.
@@ -66,6 +68,31 @@ Document processing uses FastAPI in-process background tasks, not a durable exte
 
 Fieldnotes searches OpenAlex and Crossref; it does not scrape Google Scholar or call Semantic Scholar. Paper search is performed by the backend, not directly by the browser.
 OpenAI request failures are returned as HTTP 502 responses, while a missing API key is reported as HTTP 503; neither is presented as a successful assistant response.
+
+## Third-party dependencies and runtimes
+
+| Dependency | Where it is used |
+|---|---|
+| GitHub Actions and GitHub Pages | Build/test the frontend and host its static web bundle. The workflow uses `actions/checkout@v4`, `actions/setup-node@v4`, `actions/configure-pages@v5`, `actions/upload-pages-artifact@v3`, and `actions/deploy-pages@v4`. |
+| Render | Host the Dockerized FastAPI service; it is not the database or durable file store. |
+| Supabase PostgreSQL and `pgvector` | Persist account, project, literature, collaboration, and embedding data. |
+| Supabase Storage | Private hosted storage for original uploaded documents; accessed only by the API. |
+| OpenAlex and Crossref | External academic-paper search and bibliographic metadata. |
+| OpenAI API and Python SDK | Optional embeddings, semantic ranking, source-grounded assistant drafts, and source summaries. |
+| jsDelivr and Pyodide | Deliver the browser-only WebAssembly Python runtime and its packages on first use. |
+| Docker Compose and PostgreSQL 16 with `pgvector` | Local development services; uploaded files use a Docker volume or local storage. |
+| Python 3.12, FastAPI, Uvicorn, SQLAlchemy, psycopg | Backend runtime, HTTP API, ORM, and PostgreSQL driver. |
+| `pydantic-settings`, `email-validator`, `python-multipart`, `PyJWT`, `pwdlib[argon2]`, `itsdangerous`, `httpx` | Backend configuration, request validation, uploads, token/password security, signed tokens, and HTTP clients. |
+| `openai`, `pgvector`, `pymupdf`, `python-docx`, `pytesseract`, `Pillow` | AI API access, vector search, PDF/DOCX extraction, OCR integration, and image processing. |
+| Node.js 22, React 18, React DOM, TypeScript, Vite | Frontend runtime, UI, type checking, and bundling. |
+| CodeMirror 6 (`@uiw/react-codemirror`, `@codemirror/lang-python`, `@codemirror/theme-one-dark`), `lucide-react` | Code editing, Python syntax highlighting, editor theme, and interface icons. |
+| Vitest, `@vitejs/plugin-react`, `@types/react`, `@types/react-dom` | Frontend tests, Vite's React integration, and TypeScript definitions. |
+| pytest | Backend test runner; installed from `backend/requirements-dev.txt`. |
+| NumPy, pandas, Matplotlib, Jinja2 | Optional Python analysis packages loaded into the browser's Pyodide worker. |
+| Tesseract OCR | Local scanned-PDF text recognition in the backend container. |
+| TeX Live (`pdflatex`, BibTeX, `latexindent`) and `util-linux` | Sandboxed LaTeX PDF builds, bibliography processing, formatting suggestions, and unprivileged compiler execution. |
+
+OpenAI is optional: without its credentials, account/project management, uploads, text extraction, non-semantic search, and other non-AI workflows remain available. Hosted deployments depend on Render, Supabase, GitHub Pages, and the external literature providers being reachable; the application does not provide automatic database or object-storage failover.
 
 ## Data model and persistence
 

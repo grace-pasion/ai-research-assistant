@@ -37,7 +37,7 @@ Test accounts, projects, and uploaded files were cleaned up. A final database qu
 
 ## Issue fixed
 
-Deleting a document while its in-process extraction task was running could make the task raise a stale SQLAlchemy object error after rollback. The task now checks whether the document row still exists and exits when the document was deleted. A regression test was added to `backend/tests/test_processing.py`; the behavior is documented in `ARCHITECTURE.md`.
+Deleting a document while its in-process extraction task was running could make the task raise a stale SQLAlchemy object error after rollback. The task now checks whether the document row still exists and exits when the document was deleted. A regression test was added to `backend/tests/test_processing.py`; the behavior is documented in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ## Test evidence
 
