@@ -52,10 +52,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .new-project-button { align-items: center; background: #f1f4f1; border: 1px solid #e4e9e4; border-radius: 8px; color: #43504a; display: flex; font-size: 14px; font-weight: 600; gap: 9px; min-height: 44px; padding: 10px 11px; text-align: left; width: 100%; }
 .new-project-button:hover { background: #e8ede8; }
 .push-right { margin-left: auto; }
-.project-list { display: grid; gap: 3px; margin-top: 15px; }
+.project-list { display: grid; gap: 3px; margin-top: 15px; max-height: min(36vh, 300px); overflow-y: auto; overscroll-behavior: contain; }
 .sidebar-quick-access { margin-top: 11px; }
 .sidebar-quick-access .sidebar-project-heading { margin-top: 10px; }
-.quick-access-group-label { color: #68766d; font-size: 9px; font-weight: 700; letter-spacing: 1px; margin: 9px 9px 3px; }
+.quick-access-group-label { color: #5e6c63; font-size: 11px; font-weight: 700; letter-spacing: .8px; margin: 9px 9px 3px; }
 .quick-access-list { max-height: 180px; overflow-y: auto; }
 .quick-access-list ul { display: grid; gap: 2px; list-style: none; margin: 0; padding: 0; }
 .quick-access-list li { align-items: center; display: flex; gap: 2px; min-width: 0; }
@@ -87,7 +87,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .project-search-empty p { color: #5e6c63; font-size: 12px; line-height: 1.5; margin: 0 0 5px; overflow-wrap: anywhere; }
 .project-search-empty button { background: transparent; border: 0; color: #2d7053; font-size: 12px; font-weight: 600; padding: 0; }
 .project-search-empty button:hover { text-decoration: underline; }
-.team-workspace-list { display: grid; gap: 2px; margin-top: 3px; }
+.team-workspace-list { display: grid; gap: 2px; margin-top: 3px; max-height: min(24vh, 210px); overflow-y: auto; overscroll-behavior: contain; }
 .team-workspace-link { align-items: center; background: transparent; border: 0; border-radius: 7px; color: #536158; display: flex; font-size: 14px; gap: 9px; min-height: 44px; min-width: 0; padding: 8px 10px; text-align: left; }
 .team-workspace-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-workspace-link:hover, .team-workspace-link.selected { background: #edf3ee; color: #32644d; }
@@ -1044,9 +1044,15 @@ h1, h2, h3, p { margin-top: 0; }
 .stack-form label { color: #435047; display: flex; flex-direction: column; font-size: 13px; font-weight: 600; gap: 7px; }
 .stack-form input, .stack-form textarea { background: #fff; border: 1px solid #d5ded6; border-radius: 8px; color: #38443c; font-size: 14px; outline: 0; padding: 11px 12px; }
 .stack-form input:focus, .stack-form textarea:focus { border-color: #7eaa8b; box-shadow: 0 0 0 3px #edf5ef; }
-.empty-workspace { align-items: flex-start; display: flex; flex-direction: column; margin: 11vh auto 0; max-width: 480px; }
+.empty-workspace { align-items: flex-start; display: flex; flex-direction: column; margin: 9vh auto 0; max-width: 520px; }
 .empty-workspace h1 { font-size: 34px; max-width: 440px; }
 .empty-workspace > p:not(.eyebrow) { color: #5e6c63; font-size: 14px; line-height: 1.7; max-width: 400px; }
+.empty-workspace-steps { border-top: 1px solid #e4e9e4; display: grid; gap: 16px; list-style: none; margin: 25px 0 0; max-width: 460px; padding: 18px 0 0; width: 100%; }
+.empty-workspace-steps li { align-items: flex-start; display: flex; gap: 11px; }
+.empty-workspace-step-number { align-items: center; background: #e8f2eb; border-radius: 50%; color: #2d7053; display: inline-flex; flex: 0 0 25px; font-size: 12px; font-weight: 700; height: 25px; justify-content: center; }
+.empty-workspace-steps li > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.empty-workspace-steps strong { color: #435047; font-size: 13px; font-weight: 650; }
+.empty-workspace-steps small { color: #5e6c63; font-size: 12px; line-height: 1.5; }
 .app-footer { border-top: 1px solid #e9ece9; color: #a0a8a2; display: flex; font-size: 9px; justify-content: space-between; padding: 14px 54px; }
 
 .auth-page { align-items: center; background: radial-gradient(ellipse at 30% 10%, #edf4ee 0, transparent 38%), #f7f8f6; display: flex; justify-content: center; min-height: 100vh; padding: 24px; }
@@ -1055,7 +1061,7 @@ h1, h2, h3, p { margin-top: 0; }
 .auth-card h1 { font-size: 28px; margin-bottom: 9px; }
 .auth-card > .muted { font-size: 14px; line-height: 1.65; margin-bottom: 23px; }
 .auth-card .notice { margin: 0 0 15px; }
-.field-note { color: #9aa29c; font-size: 9px; font-weight: 400; }
+.field-note { color: #5e6c63; font-size: 12px; font-weight: 400; line-height: 1.45; }
 .text-button { background: none; border: 0; color: #41634d; font-size: 13px; margin-top: 16px; padding: 6px; }
 .text-button:hover { color: #2d6147; text-decoration: underline; }
 .centered { display: block; margin-left: auto; margin-right: auto; }

@@ -4418,11 +4418,23 @@ function App() {
             <section className="empty-workspace">
               <div className="empty-icon"><FolderPlus size={24} /></div>
               <p className="eyebrow">A FRESH START</p>
-              <h1>Make a home for your research.</h1>
-              <p className="muted">Create a project to collect documents, papers, and source-backed conversations.</p>
+              <h1>Start with a research project.</h1>
+              <p className="muted">
+                Keep a topic's documents, papers, notes, and writing together in one place.
+              </p>
               <button className="button primary" onClick={() => setShowNewProject(true)}>
                 <Plus size={17} /> Create a project
               </button>
+              <ol className="empty-workspace-steps" aria-label="How to get started">
+                <li>
+                  <span className="empty-workspace-step-number">1</span>
+                  <span><strong>Add your sources</strong><small>Upload documents or find scholarly papers.</small></span>
+                </li>
+                <li>
+                  <span className="empty-workspace-step-number">2</span>
+                  <span><strong>Explore your research</strong><small>Make notes, write, and ask questions grounded in your sources.</small></span>
+                </li>
+              </ol>
             </section>
           ) : (
             <>
