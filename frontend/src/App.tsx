@@ -3517,10 +3517,6 @@ function App() {
         />
       )}
       <aside id="app-navigation" className={`sidebar ${mobileNavigationOpen ? "mobile-open" : ""}`}>
-        <a className="brand" href="#" aria-label="Fieldnotes home">
-          <span className="brand-mark"><BookOpen size={19} /></span>
-          <span>fieldnotes<span className="brand-dot">.</span></span>
-        </a>
         <button
           type="button"
           className="icon-button mobile-nav-close"
@@ -3529,6 +3525,11 @@ function App() {
         >
           <X size={18} />
         </button>
+        <div className="sidebar-scroll">
+        <a className="brand" href="#" aria-label="Fieldnotes home">
+          <span className="brand-mark"><BookOpen size={19} /></span>
+          <span>fieldnotes<span className="brand-dot">.</span></span>
+        </a>
         <div className="sidebar-label">WORKSPACE</div>
         <button className="new-project-button" onClick={() => {
           setShowNewProject(true);
@@ -3687,7 +3688,7 @@ function App() {
             && recentQuickAccessSources.length === 0
             && <p className="sidebar-empty quick-access-empty">Viewed sources appear here.</p>}
         </section>
-        <div className="sidebar-spacer" />
+        </div>
         <div className="account-card">
           <button
             className="account-open"
