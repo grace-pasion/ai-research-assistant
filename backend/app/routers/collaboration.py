@@ -45,6 +45,7 @@ def _invitation_response(invitation: ProjectInvitation, invitee: User) -> dict:
         "created_at": invitation.created_at,
         "updated_at": invitation.updated_at,
         "invitee_name": invitee.name,
+        "invitee_profile_picture": invitee.profile_picture,
         "invitee_username": invitee.username or "",
         "invitee_email": invitee.email,
     }
@@ -65,6 +66,7 @@ def list_collaborators(
             "user_id": collaborator.user_id,
             "username": collaborator.username or "",
             "name": collaborator.name,
+            "profile_picture": collaborator.profile_picture,
             "role": role,
         }
         for collaborator, role in list_project_collaborators(db, project)
@@ -414,6 +416,7 @@ def search_colleagues(
             "user_id": colleague.user_id,
             "username": colleague.username or "",
             "name": colleague.name,
+            "profile_picture": colleague.profile_picture,
             "email": colleague.email,
         }
         for colleague in users
@@ -472,6 +475,7 @@ def list_message_threads(
                     "user_id": colleague.user_id,
                     "username": colleague.username or "",
                     "name": colleague.name,
+                    "profile_picture": colleague.profile_picture,
                     "email": colleague.email,
                 },
                 "last_message": latest.content,

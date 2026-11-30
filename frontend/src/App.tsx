@@ -71,6 +71,7 @@ import { ActiveFilterSummary } from "./ActiveFilterSummary";
 import { CrossProjectSearch } from "./CrossProjectSearch";
 import { ProjectCollections } from "./ProjectCollections";
 import { ProjectHome } from "./ProjectHome.tsx";
+import { UserAvatar } from "./UserAvatar";
 import {
   EMPTY_QUICK_ACCESS,
   mergeQuickAccessSources,
@@ -7768,6 +7769,7 @@ export function PaperCard({
                           }}
                           disabled={assignmentSaving}
                         />
+                        <UserAvatar name={collaborator.name} profilePicture={collaborator.profile_picture} />
                         <span>{collaborator.name}</span>
                         {collaborator.role === "read" && <small>Access changed</small>}
                       </label>
@@ -8187,7 +8189,8 @@ function MentionableTextarea({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => chooseMention(collaborator.username)}
             >
-              <strong>@{collaborator.username}</strong><span>{collaborator.name}</span>
+              <UserAvatar name={collaborator.name} profilePicture={collaborator.profile_picture} />
+              <span><strong>@{collaborator.username}</strong><small>{collaborator.name}</small></span>
             </button>
           ))}
         </div>

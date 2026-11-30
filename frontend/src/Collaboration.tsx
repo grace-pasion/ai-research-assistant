@@ -4,6 +4,7 @@ import { confirmDestructiveAction } from "./destructiveConfirmation";
 import type { ProjectSectionView } from "./globalShortcuts";
 import { getNotificationDestination } from "./notificationNavigation";
 import { projectRoleLabel } from "./projectRoleLabel";
+import { UserAvatar } from "./UserAvatar";
 import type {
   Colleague,
   DirectMessage,
@@ -154,7 +155,10 @@ export function ShareDialog({
           {!invitations.length && <p className="muted compact">No collaborators yet.</p>}
           {invitations.map((invitation) => (
             <div className="collaboration-person" key={invitation.invitation_id}>
-              <span className="avatar">{invitation.invitee_name.slice(0, 1).toUpperCase()}</span>
+              <UserAvatar
+                name={invitation.invitee_name}
+                profilePicture={invitation.invitee_profile_picture}
+              />
               <span className="collaboration-person-info">
                 <strong>
                   {invitation.invitee_name} <small>@{invitation.invitee_username}</small>
@@ -460,7 +464,7 @@ export function InboxDialog({
               </label>
               {matches.map((colleague) => (
                 <button className="inbox-thread" key={colleague.user_id} onClick={() => chooseColleague(colleague)}>
-                  <span className="avatar">{colleague.name.slice(0, 1).toUpperCase()}</span>
+                  <UserAvatar name={colleague.name} profilePicture={colleague.profile_picture} />
                   <span><strong>{colleague.name}</strong><small>@{colleague.username} · {colleague.email}</small></span>
                 </button>
               ))}
@@ -470,7 +474,7 @@ export function InboxDialog({
                   key={thread.user.user_id}
                   onClick={() => chooseColleague(thread.user)}
                 >
-                  <span className="avatar">{thread.user.name.slice(0, 1).toUpperCase()}</span>
+                  <UserAvatar name={thread.user.name} profilePicture={thread.user.profile_picture} />
                   <span><strong>{thread.user.name}</strong><small>{thread.last_message}</small></span>
                   {thread.unread_count > 0 && <b className="thread-unread">{thread.unread_count}</b>}
                 </button>
@@ -481,6 +485,7 @@ export function InboxDialog({
                 <>
                   <header className="inbox-conversation-header">
                     <button className="icon-button" onClick={() => setSelected(null)} aria-label="Back to conversations"><ArrowLeft size={16} /></button>
+                    <UserAvatar name={selected.name} profilePicture={selected.profile_picture} />
                     <span><strong>{selected.name}</strong><small>@{selected.username} · {selected.email}</small></span>
                   </header>
                   <div className="inbox-message-list" aria-live="polite">
@@ -665,6 +670,7 @@ export function TeamWorkspaceDialog({
             <div className="collaboration-list-heading">Invitations for you</div>
             {received.map((invitation) => (
               <div className="team-invitation" key={invitation.invitation_id}>
+                <UserAvatar name={invitation.inviter_name} profilePicture={invitation.inviter_profile_picture} />
                 <span><strong>{invitation.workspace_name}</strong><small>Invited by {invitation.inviter_name}</small></span>
                 <button className="button primary small-button" disabled={busy} onClick={() => void respond(invitation, "accepted")} type="button"><Check size={13} /> Join</button>
                 <button className="button secondary small-button" disabled={busy} onClick={() => void respond(invitation, "declined")} type="button">Decline</button>
@@ -692,6 +698,7 @@ export function TeamWorkspaceDialog({
                 </form>
                 {invitations.map((invitation) => (
                   <div className="team-invitation" key={invitation.invitation_id}>
+                    <UserAvatar name={invitation.invitee_name} profilePicture={invitation.invitee_profile_picture} />
                     <span><strong>{invitation.invitee_name}</strong><small>{invitation.invitee_email}</small></span>
                     <span className="collaboration-status status-pending">pending</span>
                   </div>
@@ -702,7 +709,7 @@ export function TeamWorkspaceDialog({
               <div className="collaboration-list-heading">Members</div>
               {members.map((member) => (
                 <div className="collaboration-person" key={member.user_id}>
-                  <span className="avatar">{member.name.slice(0, 1).toUpperCase()}</span>
+                  <UserAvatar name={member.name} profilePicture={member.profile_picture} />
                   <span className="collaboration-person-info">
                     <strong>{member.name} <small>{member.role}</small></strong>
                     <span>{member.email}</span>
@@ -864,7 +871,11 @@ export function TeamChannelDialog({
                 <div className="inbox-message-list" aria-live="polite">
                   {messages.map((message) => (
                     <div className="team-channel-message" key={message.message_id}>
-                      <strong>{message.sender_name}</strong><p>{message.content}</p>
+                      <div className="team-channel-message-author">
+                        <UserAvatar name={message.sender_name} profilePicture={message.sender_profile_picture} />
+                        <strong>{message.sender_name}</strong>
+                      </div>
+                      <p>{message.content}</p>
                       <small>{new Date(message.created_at).toLocaleString()}</small>
                     </div>
                   ))}

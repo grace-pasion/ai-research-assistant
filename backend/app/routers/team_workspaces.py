@@ -88,7 +88,9 @@ def _invitation_response(
         "updated_at": invitation.updated_at,
         "workspace_name": workspace.name,
         "inviter_name": inviter.name,
+        "inviter_profile_picture": inviter.profile_picture,
         "invitee_name": invitee.name,
+        "invitee_profile_picture": invitee.profile_picture,
         "invitee_username": invitee.username or "",
         "invitee_email": invitee.email,
     }
@@ -181,6 +183,7 @@ def list_team_workspace_members(
             "user_id": member.user_id,
             "username": member.username or "",
             "name": member.name,
+            "profile_picture": member.profile_picture,
             "email": member.email,
             "role": membership.role,
             "joined_at": membership.created_at,
@@ -480,7 +483,7 @@ def get_team_channel_messages(
 ):
     channel = _require_channel_access(db, channel_id, user.user_id)
     rows = db.execute(
-        select(TeamChannelMessage, User.name)
+        select(TeamChannelMessage, User.name, User.profile_picture)
         .join(User, User.user_id == TeamChannelMessage.sender_id)
         .where(TeamChannelMessage.channel_id == channel.channel_id)
         .order_by(TeamChannelMessage.created_at.desc())
@@ -492,10 +495,11 @@ def get_team_channel_messages(
             "channel_id": message.channel_id,
             "sender_id": message.sender_id,
             "sender_name": sender_name,
+            "sender_profile_picture": sender_profile_picture,
             "content": message.content,
             "created_at": message.created_at,
         }
-        for message, sender_name in reversed(rows)
+        for message, sender_name, sender_profile_picture in reversed(rows)
     ]
 
 
@@ -524,6 +528,7 @@ def send_team_channel_message(
         "channel_id": message.channel_id,
         "sender_id": message.sender_id,
         "sender_name": user.name,
+        "sender_profile_picture": user.profile_picture,
         "content": message.content,
         "created_at": message.created_at,
     }

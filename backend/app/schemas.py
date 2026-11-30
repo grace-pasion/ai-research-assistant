@@ -232,7 +232,9 @@ class TeamWorkspaceInvitationResponse(BaseModel):
     updated_at: datetime
     workspace_name: str
     inviter_name: str
+    inviter_profile_picture: str | None = None
     invitee_name: str
+    invitee_profile_picture: str | None = None
     invitee_username: str
     invitee_email: EmailStr
 
@@ -245,6 +247,7 @@ class TeamWorkspaceMemberResponse(BaseModel):
     user_id: uuid.UUID
     username: str
     name: str
+    profile_picture: str | None = None
     email: EmailStr
     role: Literal["owner", "member"]
     joined_at: datetime
@@ -290,6 +293,7 @@ class TeamChannelMessageResponse(BaseModel):
     channel_id: uuid.UUID
     sender_id: uuid.UUID
     sender_name: str
+    sender_profile_picture: str | None = None
     content: str
     created_at: datetime
 
@@ -313,6 +317,7 @@ class ProjectInvitationResponse(APIModel):
     created_at: datetime
     updated_at: datetime
     invitee_name: str
+    invitee_profile_picture: str | None = None
     invitee_username: str
     invitee_email: EmailStr
 
@@ -325,6 +330,7 @@ class ColleagueResponse(BaseModel):
     user_id: uuid.UUID
     username: str
     name: str
+    profile_picture: str | None = None
     email: EmailStr
 
 
@@ -332,6 +338,7 @@ class ProjectCollaboratorResponse(BaseModel):
     user_id: uuid.UUID
     username: str
     name: str
+    profile_picture: str | None = None
     role: Literal["owner", "read", "comment", "edit"]
 
 

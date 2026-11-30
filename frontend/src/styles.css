@@ -317,7 +317,8 @@ h1, h2, h3, p { margin-top: 0; }
 .mentionable-textarea { position: relative; width: 100%; }
 .mentionable-textarea textarea { box-sizing: border-box; width: 100%; }
 .mention-suggestions { background: #fff; border: 1px solid #dfe7df; border-radius: 7px; box-shadow: 0 8px 24px #26392d20; display: grid; left: 0; max-height: 180px; min-width: min(280px, 100%); overflow: auto; position: absolute; top: calc(100% + 4px); z-index: 8; }
-.mention-suggestions button { background: #fff; border: 0; color: #536057; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; text-align: left; }
+.mention-suggestions button { align-items: center; background: #fff; border: 0; color: #536057; cursor: pointer; display: flex; gap: 8px; padding: 8px 10px; text-align: left; }
+.mention-suggestions button > span { display: flex; flex-direction: column; gap: 2px; }
 .mention-suggestions button:hover, .mention-suggestions button:focus-visible { background: #f1f6f1; }
 .mention-suggestions strong { color: #3e624c; font-size: 10px; }
 .mention-suggestions span { font-size: 9px; }
@@ -928,7 +929,7 @@ h1, h2, h3, p { margin-top: 0; }
 .team-workspace-select { color: #56615a; display: flex; flex-direction: column; font-size: 10px; font-weight: 600; gap: 7px; margin-top: 15px; }
 .team-workspace-select select, .team-channel-create select { background: white; border: 1px solid #e0e6e0; border-radius: 6px; color: #38443c; font-size: 11px; padding: 9px; }
 .team-invitation { align-items: center; border-bottom: 1px solid #f0f2f0; display: flex; gap: 8px; justify-content: space-between; padding: 8px 0; }
-.team-invitation > span:first-child { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.team-invitation > span:not(.avatar) { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
 .team-invitation strong { color: #455149; font-size: 10px; }
 .team-invitation small { color: #919a94; font-size: 9px; }
 .team-channel-modal { max-width: 960px; }
@@ -945,6 +946,7 @@ h1, h2, h3, p { margin-top: 0; }
 .team-channel-create .button { font-size: 9px; min-height: 32px; }
 .team-channel-conversation { display: flex; flex-direction: column; min-height: 0; padding: 10px 0 0 13px; }
 .team-channel-message { background: #f7f9f7; border-radius: 8px; max-width: 90%; padding: 8px 10px; }
+.team-channel-message-author { align-items: center; display: flex; gap: 7px; }
 .team-channel-message strong { color: #536258; font-size: 9px; }
 .team-channel-message p { color: #46534b; font-size: 10px; line-height: 1.5; margin: 4px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .team-channel-message small { color: #929b95; display: block; font-size: 8px; text-align: right; }

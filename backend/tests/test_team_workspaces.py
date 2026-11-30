@@ -49,12 +49,14 @@ def team_database(tmp_path):
             email="owner@example.com",
             username="owner",
             name="Workspace owner",
+            profile_picture="data:image/png;base64,b3duZXI=",
             password_hash="hashed",
         )
         member = User(
             email="member@example.com",
             username="member",
             name="Workspace member",
+            profile_picture="data:image/png;base64,bWVtYmVy",
             password_hash="hashed",
         )
         external = User(
@@ -125,8 +127,15 @@ def test_workspace_project_membership_and_channels_are_scoped(team_database):
         )
         assert invitation.status_code == 201
         invitation_id = invitation.json()["invitation_id"]
+        assert invitation.json()["invitee_profile_picture"] == "data:image/png;base64,bWVtYmVy"
+        assert invitation.json()["inviter_profile_picture"] == "data:image/png;base64,b3duZXI="
         assert client.get("/api/team-workspaces", headers=headers["member"]).json() == []
-        assert client.get("/api/team-workspace-invitations", headers=headers["member"]).json()[0]["workspace_name"] == "Cancer Research"
+        received_invitation = client.get(
+            "/api/team-workspace-invitations",
+            headers=headers["member"],
+        ).json()[0]
+        assert received_invitation["workspace_name"] == "Cancer Research"
+        assert received_invitation["inviter_profile_picture"] == "data:image/png;base64,b3duZXI="
         assert client.get(
             f"/api/team-workspaces/{workspace_id}/invitations",
             headers=headers["owner"],
@@ -139,6 +148,11 @@ def test_workspace_project_membership_and_channels_are_scoped(team_database):
         )
         assert joined.status_code == 200
         assert client.get("/api/team-workspaces", headers=headers["member"]).json()[0]["membership_role"] == "member"
+        members = client.get(
+            f"/api/team-workspaces/{workspace_id}/members",
+            headers=headers["member"],
+        ).json()
+        assert next(item for item in members if item["username"] == "member")["profile_picture"] == "data:image/png;base64,bWVtYmVy"
 
         project = client.post(
             "/api/projects",
@@ -159,6 +173,19 @@ def test_workspace_project_membership_and_channels_are_scoped(team_database):
         )
         assert channel.status_code == 201
         assert channel.json()["name"] == "project-chat"
+        channel_message = client.post(
+            f"/api/team-channels/{channel.json()['channel_id']}/messages",
+            headers=headers["member"],
+            json={"content": "Profile picture test"},
+        )
+        assert channel_message.status_code == 201
+        assert channel_message.json()["sender_profile_picture"] == "data:image/png;base64,bWVtYmVy"
+        channel_messages = client.get(
+            f"/api/team-channels/{channel.json()['channel_id']}/messages",
+            headers=headers["owner"],
+        )
+        assert channel_messages.status_code == 200
+        assert channel_messages.json()[0]["sender_profile_picture"] == "data:image/png;base64,bWVtYmVy"
         duplicate_channel = client.post(
             f"/api/team-workspaces/{workspace_id}/channels",
             headers=headers["owner"],

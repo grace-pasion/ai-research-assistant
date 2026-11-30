@@ -105,6 +105,8 @@ def collaboration_db(tmp_path):
 
 def test_project_invitation_grants_access_only_after_acceptance(collaboration_db):
     db, owner, invitee, outsider, project = collaboration_db
+    owner.profile_picture = "data:image/png;base64,b3duZXI="
+    invitee.profile_picture = "data:image/png;base64,aW52aXRlZQ=="
 
     invitation = invite_to_project(
         project.project_id,
@@ -113,6 +115,7 @@ def test_project_invitation_grants_access_only_after_acceptance(collaboration_db
         owner,
     )
     assert invitation["status"] == "pending"
+    assert invitation["invitee_profile_picture"] == invitee.profile_picture
     with pytest.raises(HTTPException) as pending_access:
         require_project_access(db, project.project_id, invitee.user_id)
     assert pending_access.value.status_code == 404
@@ -125,12 +128,20 @@ def test_project_invitation_grants_access_only_after_acceptance(collaboration_db
         invitee,
     )
     assert accepted["status"] == "accepted"
+    assert accepted["invitee_profile_picture"] == invitee.profile_picture
     assert require_project_access(db, project.project_id, invitee.user_id).project_id == project.project_id
     assert [item.project_id for item in list_projects(db, invitee)] == [project.project_id]
     collaborators = collaboration.list_collaborators(project.project_id, db, invitee)
     assert {item["username"]: item["role"] for item in collaborators} == {
         "owner": "owner",
         "invitee": "edit",
+    }
+    assert {
+        item["username"]: item["profile_picture"]
+        for item in collaborators
+    } == {
+        "owner": owner.profile_picture,
+        "invitee": invitee.profile_picture,
     }
     with pytest.raises(HTTPException) as outsider_access:
         require_project_access(db, project.project_id, outsider.user_id)
@@ -312,6 +323,7 @@ def test_bulk_document_reprocess_requires_project_access(collaboration_db):
 
 def test_direct_messages_are_private_and_read_state_updates(collaboration_db):
     db, sender, recipient, outsider, _ = collaboration_db
+    sender.profile_picture = "data:image/png;base64,c2VuZGVy"
     message = send_direct_message(
         recipient.user_id,
         DirectMessageCreate(content="Could you review the study notes?"),
@@ -321,6 +333,8 @@ def test_direct_messages_are_private_and_read_state_updates(collaboration_db):
     assert message.content == "Could you review the study notes?"
     assert unread_count(db, recipient) == {"count": 1}
     assert list_message_threads(db, recipient)[0]["unread_count"] == 1
+    assert list_message_threads(db, recipient)[0]["user"]["profile_picture"] == sender.profile_picture
+    assert collaboration.search_colleagues("owner", db, recipient)[0]["profile_picture"] == sender.profile_picture
 
     thread = get_message_thread(sender.user_id, db, recipient)
     assert [item.message_id for item in thread] == [message.message_id]

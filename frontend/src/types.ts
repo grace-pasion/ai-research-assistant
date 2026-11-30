@@ -30,6 +30,7 @@ export type TeamWorkspaceMember = {
   user_id: string;
   username: string;
   name: string;
+  profile_picture?: string | null;
   email: string;
   role: "owner" | "member";
   joined_at: string;
@@ -45,7 +46,9 @@ export type TeamWorkspaceInvitation = {
   updated_at: string;
   workspace_name: string;
   inviter_name: string;
+  inviter_profile_picture?: string | null;
   invitee_name: string;
+  invitee_profile_picture?: string | null;
   invitee_username: string;
   invitee_email: string;
 };
@@ -65,6 +68,7 @@ export type TeamChannelMessage = {
   channel_id: string;
   sender_id: string;
   sender_name: string;
+  sender_profile_picture?: string | null;
   content: string;
   created_at: string;
 };
@@ -364,6 +368,7 @@ export type Colleague = {
   user_id: string;
   username: string;
   name: string;
+  profile_picture?: string | null;
   email: string;
 };
 
@@ -377,6 +382,7 @@ export type ProjectInvitation = {
   created_at: string;
   updated_at: string;
   invitee_name: string;
+  invitee_profile_picture?: string | null;
   invitee_username: string;
   invitee_email: string;
 };
@@ -385,6 +391,7 @@ export type ProjectCollaborator = {
   user_id: string;
   username: string;
   name: string;
+  profile_picture?: string | null;
   role: "owner" | "read" | "comment" | "edit";
 };
 
