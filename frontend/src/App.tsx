@@ -7652,7 +7652,7 @@ export function PaperCard({
           </dl>
         )}
         {saved && (
-          <details className="screening-review-workspace paper-screening-details" open={!compact}>
+          <details className="screening-review-workspace paper-screening-details">
             <summary>Screening and reviewer details</summary>
             <section className="screening-review-panel" aria-label="Project adjudication">
               <strong>Project adjudication</strong>

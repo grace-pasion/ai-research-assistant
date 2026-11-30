@@ -100,15 +100,16 @@ describe("PaperCard compact view", () => {
     expect(markup).toContain("Project adjudication");
   });
 
-  it("keeps screening details open in the comfortable view", () => {
+  it("keeps comfortable abstracts full-width and screening details collapsed by default", () => {
     const markup = renderToStaticMarkup(
       <PaperCard paper={paper} saved canEditProject canCommentOnProject />,
     );
 
     expect(markup).toContain('class="paper-card"');
     expect(markup).toContain(
-      '<details class="screening-review-workspace paper-screening-details" open="">',
+      '<details class="screening-review-workspace paper-screening-details">',
     );
+    expect(markup).toContain("<summary>Screening and reviewer details</summary>");
     expect(markup).not.toContain("paper-abstract-preview-compact");
   });
 
