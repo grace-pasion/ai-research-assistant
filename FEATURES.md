@@ -6,7 +6,7 @@
 - Review AI usage and document-processing status; choose which events create inbox notifications.
 - Create personal projects and organization workspaces; invite registered members and organize multiple projects.
 - Share individual projects with reader, commenter, or editor roles; manage invitations and collaborator access.
-- Find colleagues by username, name, or email; use workspace and project channels, private direct messages, and an inbox for invitations, messages, mentions, tasks, and saved-search alerts.
+- Find colleagues by username, name, or email; use workspace and project channels, private direct messages with sent date and time, and an inbox for invitations, messages, mentions, tasks, and saved-search alerts.
 - Browse a responsive workspace sidebar, filter projects, switch project sections, and use guided empty states.
 - Remember the last project section and personal saved-paper sort choice in the browser; choose comfortable or compact literature cards.
 - See a project overview with recent activity, open tasks, document issues, and recently opened sources.

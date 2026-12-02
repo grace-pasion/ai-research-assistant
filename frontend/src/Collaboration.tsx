@@ -492,7 +492,9 @@ export function InboxDialog({
                     {messages.map((message) => (
                       <div className={`direct-message ${message.sender_id === selected.user_id ? "received" : "sent"}`} key={message.message_id}>
                         <p>{message.content}</p>
-                        <small>{new Date(message.created_at).toLocaleTimeString()}</small>
+                        <time dateTime={message.created_at}>
+                          {new Date(message.created_at).toLocaleString()}
+                        </time>
                       </div>
                     ))}
                     {!messages.length && <p className="muted compact">Start a conversation with {selected.name}.</p>}

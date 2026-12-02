@@ -1018,7 +1018,7 @@ h1, h2, h3, p { margin-top: 0; }
 .direct-message.received { align-self: flex-start; background: #f1f4f1; }
 .direct-message.sent { align-self: flex-end; background: #eaf3ed; }
 .direct-message p { color: #46534b; font-size: 10px; line-height: 1.5; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-.direct-message small { color: #929b95; display: block; font-size: 8px; margin-top: 4px; text-align: right; }
+.direct-message time { color: #929b95; display: block; font-size: 8px; margin-top: 4px; text-align: right; }
 .inbox-compose { border-top: 1px solid #edf0ed; display: flex; gap: 7px; padding-top: 10px; }
 .inbox-compose input { flex: 1; }
 .inbox-empty { align-items: center; color: #a0aaa2; display: flex; flex: 1; flex-direction: column; font-size: 10px; gap: 9px; justify-content: center; text-align: center; }
