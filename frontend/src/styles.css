@@ -826,6 +826,8 @@ h1, h2, h3, p { margin-top: 0; }
 .message { align-self: flex-start; max-width: 91%; }
 .message.user { align-self: flex-end; background: #f3f6f3; border-radius: 9px 9px 2px 9px; padding: 11px 13px; }
 .message-label { color: #95a098; font-size: 8px; font-weight: 700; letter-spacing: 1px; margin-bottom: 6px; }
+.message-time { color: #89938b; display: block; font-size: 9px; margin: -3px 0 7px; }
+.chat-history-loading { color: #718078; font-size: 11px; margin: auto; padding: 16px; }
 .message-content { color: #4a554e; font-size: 11px; line-height: 1.75; overflow-wrap: anywhere; white-space: pre-wrap; }
 .comparison-matrix-wrap { max-width: 100%; overflow-x: auto; }
 .answer-copy-tools { align-items: center; display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }

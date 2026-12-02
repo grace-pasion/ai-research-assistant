@@ -68,7 +68,7 @@
 - Review, retry, flag, discard, or approve drafts; retry with the same question and source passages. Approval tokens expire after 15 minutes.
 - Request a replacement draft that excludes a flagged source and uses the other selected evidence.
 - Keep unapproved drafts in browser storage for the signed-in user, project, and conversation until approval or discard.
-- Continue, rename, and review saved conversations; copy answer passages together with readable source citations.
+- Open, continue, rename, and review saved conversations; see each message's sent date and time, and copy answer passages together with readable source citations.
 - Summarize sources and compare papers in a cited evidence matrix covering research question, methods, sampling, findings, and limitations.
 - Export approved source comparisons as editable, cited Word research briefs.
 - View daily assistant and embedding allowances; assistant requests and embedding usage are rate-limited.

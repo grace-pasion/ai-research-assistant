@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.database import get_db, get_literature_db
 from app.models import Conversation, Message, ProjectInvitation, ResearchProject, User
 from app.routers import assistant
 from app.security import get_current_user
@@ -58,6 +58,7 @@ def assistant_conversation_client(tmp_path):
         app = FastAPI()
         app.include_router(assistant.router)
         app.dependency_overrides[get_db] = lambda: db
+        app.dependency_overrides[get_literature_db] = lambda: db
         app.dependency_overrides[get_current_user] = lambda: active_user["user"]
         with TestClient(app) as client:
             yield {
@@ -96,6 +97,38 @@ def test_conversation_rename_updates_title_and_preserves_messages(assistant_conv
     assert data["db"].scalar(
         select(Message.content).where(Message.message_id == data["message"].message_id)
     ) == "Original question"
+
+
+def test_get_conversation_returns_ordered_history_with_message_timestamps(assistant_conversation_client):
+    data = assistant_conversation_client
+    first_sent_at = datetime(2026, 1, 2, 9, 30, tzinfo=timezone.utc)
+    second_sent_at = datetime(2026, 1, 2, 9, 31, tzinfo=timezone.utc)
+    data["message"].created_at = first_sent_at
+    data["db"].add(
+        Message(
+            conversation_id=data["conversation"].conversation_id,
+            role="user",
+            content="Follow-up question",
+            created_at=second_sent_at,
+        )
+    )
+    data["db"].commit()
+
+    response = data["client"].get(
+        f"/api/projects/{data['project'].project_id}/assistant/conversations/"
+        f"{data['conversation'].conversation_id}"
+    )
+
+    assert response.status_code == 200
+    messages = response.json()["messages"]
+    assert [message["content"] for message in messages] == [
+        "Original question",
+        "Follow-up question",
+    ]
+    assert [datetime.fromisoformat(message["created_at"]) for message in messages] == [
+        first_sent_at.replace(tzinfo=None),
+        second_sent_at.replace(tzinfo=None),
+    ]
 
 
 def test_conversation_rename_accepts_a_200_character_title(assistant_conversation_client):

@@ -402,6 +402,7 @@ function App() {
   const [savedSearchBusy, setSavedSearchBusy] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [conversation, setConversation] = useState<Conversation | null>(null);
+  const [openingConversationId, setOpeningConversationId] = useState<string | null>(null);
   const [renamingConversationId, setRenamingConversationId] = useState<string | null>(null);
   const [conversationTitleDraft, setConversationTitleDraft] = useState("");
   const [conversationRenameBusy, setConversationRenameBusy] = useState(false);
@@ -911,6 +912,7 @@ function App() {
     setDraft(null);
     setDraftSavedLocally(false);
     setConversation(null);
+    setOpeningConversationId(null);
     setRenamingConversationId(null);
     setConversationTitleDraft("");
   }, [project?.project_id, token]);
@@ -3070,6 +3072,12 @@ function App() {
     const requestId = ++assistantConversationRequestIdRef.current;
     setError("");
     setRenamingConversationId(null);
+    setOpeningConversationId(item.conversation_id);
+    if (conversation?.conversation_id !== item.conversation_id) {
+      setConversation(item);
+      setDraft(null);
+      setDraftSavedLocally(false);
+    }
     try {
       const loaded = await request<Conversation>(
         `/api/projects/${projectId}/assistant/conversations/${item.conversation_id}`,
@@ -3078,10 +3086,6 @@ function App() {
         requestId !== assistantConversationRequestIdRef.current
         || selectedProjectIdRef.current !== projectId
       ) return;
-      if (conversation?.conversation_id !== loaded.conversation_id) {
-        setDraft(null);
-        setDraftSavedLocally(false);
-      }
       setConversation(loaded);
     } catch (cause) {
       if (
@@ -3089,6 +3093,10 @@ function App() {
         && selectedProjectIdRef.current === projectId
       ) {
         setError(cause instanceof Error ? cause.message : "Could not open this conversation.");
+      }
+    } finally {
+      if (requestId === assistantConversationRequestIdRef.current) {
+        setOpeningConversationId(null);
       }
     }
   }
@@ -6043,6 +6051,7 @@ function App() {
                           setDraftSavedLocally(false);
                         }
                         setConversation(null);
+                        setOpeningConversationId(null);
                         cancelRenameConversation();
                       }}><Plus size={17} /></button>
                     </div>
@@ -6084,7 +6093,11 @@ function App() {
                         ) : (
                           <>
                             <button
+                              type="button"
                               className={`conversation-link ${conversation?.conversation_id === item.conversation_id ? "active" : ""}`}
+                              aria-current={conversation?.conversation_id === item.conversation_id ? "page" : undefined}
+                              aria-busy={openingConversationId === item.conversation_id}
+                              aria-label={`Open conversation ${item.title}`}
                               onClick={() => void openConversation(item)}
                             >
                               <MessageSquareText size={15} /><span>{item.title}</span>
@@ -6115,6 +6128,9 @@ function App() {
                       {conversation?.messages?.map((message, messageIndex) => (
                         <div className={`message ${message.role}`} key={message.message_id}>
                           <div className="message-label">{message.role === "assistant" ? "FIELDNOTES" : "YOU"}</div>
+                          <time className="message-time" dateTime={message.created_at}>
+                            {new Date(message.created_at).toLocaleString()}
+                          </time>
                           <AnswerContent content={message.content} sources={message.sources} onSourceClick={(source) => openSource(source, `source-${message.message_id}-${message.sources.indexOf(source)}`)} />
                           {message.role === "assistant" && (
                             <>
@@ -6174,8 +6190,11 @@ function App() {
                           </div>
                         </div>
                       )}
+                      {openingConversationId === conversation?.conversation_id && (
+                        <p className="chat-history-loading" role="status">Loading conversation history…</p>
+                      )}
                       {!conversation?.messages?.length && !draft && (
-                        <div className="chat-empty">
+                        openingConversationId === conversation?.conversation_id ? null : <div className="chat-empty">
                           <div className="empty-icon"><MessageSquareText size={23} /></div>
                           <h3>Think with your sources.</h3>
                           <p>Ask a question, compare saved papers, or explore a potential research direction. Every generated answer waits for your approval before it is saved.</p>
